@@ -1,0 +1,20 @@
+package com.School.schoolportal_teacher.entity;
+public enum Permission {
+    //TECHING ROLES
+    MANAGE_SUBJECTS,
+    MANAGE_CLASSES,
+    MANAGE_TIMETABLES,
+    MANAGE_STUDENT_RECORDS,
+    MANAGE_ATTENDANCE,
+
+
+    //NON TEACHING ROLES
+    MANAGE_DEPARTMENT,
+    MANAGE_POSITIONS,
+    MANAGE_STAFF_RECORDS,
+    MANAGE_FEE_COLLECTION,
+
+    //ALL
+    VIEW_OWN_PROFILE
+    
+}
