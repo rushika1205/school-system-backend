@@ -1,6 +1,7 @@
 package com.schoolportal.User.DTO;
 
 
+import java.time.LocalDate;
 
 public class AdminRegistrationRequest {
 
@@ -10,7 +11,15 @@ public class AdminRegistrationRequest {
     private String confirmPassword;
     private String department;
     private String mobileNumber;
-    private String invitationCode;
+    private LocalDate birthDate;
+
+    public LocalDate getBirthDate() {
+        return birthDate;
+    }
+
+    public void setBirthDate(LocalDate birthDate) {
+        this.birthDate = birthDate;
+    }
 
     public String getAdminName() {
         return adminName;
@@ -60,11 +69,5 @@ public class AdminRegistrationRequest {
         this.mobileNumber = mobileNumber;
     }
 
-    public String getInvitationCode() {
-        return invitationCode;
-    }
 
-    public void setInvitationCode(String invitationCode) {
-        this.invitationCode = invitationCode;
-    }
 }

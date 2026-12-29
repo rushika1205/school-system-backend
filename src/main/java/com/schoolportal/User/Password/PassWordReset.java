@@ -1,11 +1,13 @@
 package com.schoolportal.User.Password;
 
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 
 public class PassWordReset {
 
     @NotBlank
-    private String token;
+    @Email
+    private String email;
 
     @NotBlank
     private String newPassword;
@@ -13,12 +15,12 @@ public class PassWordReset {
     public PassWordReset() {
     }
 
-    public String getToken() {
-        return token;
+    public String getEmail() {
+        return email;
     }
 
-    public void setToken(String token) {
-        this.token = token;
+    public void setEmail(String email) {
+        this.email = email;
     }
 
     public String getNewPassword() {
