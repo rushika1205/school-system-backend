@@ -32,8 +32,17 @@ public class Admin {
     private String department;
     private String mobileNumber;
 
+    public boolean isDeleted() {
+        return deleted;
+    }
+
+    public void setDeleted(boolean deleted) {
+        this.deleted = deleted;
+    }
+
     private boolean emailVerified;
     private String accountStatus;
+    private boolean deleted = false;
 
     public Admin() {
     }

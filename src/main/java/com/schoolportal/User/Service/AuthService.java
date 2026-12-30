@@ -8,22 +8,30 @@ import com.schoolportal.User.Exception.*;
 import com.schoolportal.User.JwtService.JwtService;
 import com.schoolportal.User.Login.EmailOTP;
 import com.schoolportal.User.Login.EmailOtpRepository;
-import com.schoolportal.User.Password.PassWordResetToken;
-import com.schoolportal.User.Password.passWordResetRepository;
+import com.schoolportal.User.Registration.EmployeeIdGenerator;
 import com.schoolportal.User.Registration.RegisterRepository;
 import com.schoolportal.User.Registration.Registration;
-import com.schoolportal.User.StaffRegistraion.Teacher;
-import com.schoolportal.User.StaffRegistraion.TeacherRepository;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
+import com.schoolportal.User.StaffRegistraion.*;
+import com.schoolportal.User.Enum.Role;
+import com.schoolportal.User.Registration.EmployeeIdGenerator;
+
+
+
+import java.time.LocalDate;
+
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import static com.schoolportal.User.Enum.Role.*;
 
 @Service
 public class AuthService {
@@ -32,35 +40,44 @@ public class AuthService {
     private final TeacherRepository teacherRepository;
     private final AdminRepository adminRepository;
     private final EmailOtpRepository emailOtpRepository;
-    private final passWordResetRepository passWordResetRepository;
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
     private final JwtService jwtService;
-    private final JavaMailSender mailSender;
+    private final NonTeachingRepository nonTeachingRepository;
+    private final HodRepository hodRepository;
+    private final EmployeeIdGenerator employeeIdGenerator;
+
+
+
+    private static final String EMAIL_VERIFICATION =
+            "EMAIL_VERIFICATION";
+
+    private static final String FORGOT_PASSWORD =
+            "FORGOT_PASSWORD";
+
 
     private final SecureRandom random = new SecureRandom();
-
 
     public AuthService(
             RegisterRepository registerRepository,
             TeacherRepository teacherRepository,
             AdminRepository adminRepository,
             EmailOtpRepository emailOtpRepository,
-            passWordResetRepository passWordResetRepository,
             PasswordEncoder passwordEncoder,
             EmailService emailService,
-            JwtService jwtService,
-            JavaMailSender mailSender) {
+            JwtService jwtService,NonTeachingRepository nonTeachingRepository,
+            HodRepository hodRepository,EmployeeIdGenerator employeeIdGenerator) {
 
         this.registerRepository = registerRepository;
         this.teacherRepository = teacherRepository;
         this.adminRepository = adminRepository;
         this.emailOtpRepository = emailOtpRepository;
-        this.passWordResetRepository = passWordResetRepository;
         this.passwordEncoder = passwordEncoder;
         this.emailService = emailService;
         this.jwtService = jwtService;
-        this.mailSender = mailSender;
+        this.nonTeachingRepository = nonTeachingRepository;
+        this.hodRepository = hodRepository;
+        this.employeeIdGenerator = employeeIdGenerator;
     }
 
     private String normalizeEmail(String email) {
@@ -71,7 +88,9 @@ public class AuthService {
 
         email = email.trim().toLowerCase();
 
-        if (!email.matches("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$")) {
+        if (!email.matches(
+                "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")) {
+
             throw new InvalidEmailException("Invalid email address");
         }
 
@@ -82,10 +101,14 @@ public class AuthService {
 
         return registerRepository.existsByEmail(email)
                 || teacherRepository.existsByEmail(email)
-                || adminRepository.existsByEmail(email);
+                || adminRepository.existsByEmail(email)
+                || nonTeachingRepository.existsByEmail(email)
+                || hodRepository.existsByEmail(email);
     }
 
-    private void validatePassword(String password, String confirmPassword) {
+    private void validatePassword(
+            String password,
+            String confirmPassword) {
 
         if (password == null ||
                 confirmPassword == null ||
@@ -97,7 +120,236 @@ public class AuthService {
         }
     }
 
-    private EmailOTP getVerifiedOtp(String email, String purpose) {
+    public Map<String, String> register(CommonRegistrationRequest request) {
+
+        if (request == null) {
+            throw new IllegalArgumentException(
+                    "Registration details are required");
+        }
+
+        if (request.getRole() == null) {
+            throw new IllegalArgumentException(
+                    "Role is required");
+        }
+
+
+        String email = normalizeEmail(request.getEmail());
+
+
+        if (emailAlreadyExists(email)) {
+            throw new EmailAlreadyExistsException(
+                    "Email already registered");
+        }
+
+        validatePassword(
+                request.getPassword(),
+                request.getConfirmPassword());
+
+
+        EmailOTP otp = getVerifiedOtp(
+                email,
+                EMAIL_VERIFICATION);
+
+
+        switch (request.getRole()) {
+
+            case STUDENT: {
+
+                requireText(request.getFullname(), "Fullname");
+                requireText(request.getUsername(), "Username");
+
+                Registration user = new Registration();
+
+                user.setEmail(email);
+                user.setFullname(request.getFullname().trim());
+                user.setUsername(request.getUsername().trim());
+
+                user.setPassword(
+                        passwordEncoder.encode(request.getPassword()));
+
+                user.setMobileNo(request.getMobileNo());
+                user.setGender(request.getGender());
+                user.setStd(request.getStd());
+
+
+                user.setStd(request.getStd());
+
+                if (request.getBirthDate() == null) {
+                    throw new IllegalArgumentException("Birthdate is required");
+                }
+
+                user.setBirthDate(request.getBirthDate());
+
+                user.setAddress(request.getAddress());
+                user.setRole("STUDENT");
+                user.setAddress(request.getAddress());
+
+                user.setRole("STUDENT");
+                user.setEmailVerified(true);
+
+                Registration savedUser =
+                        registerRepository.save(user);
+
+                emailOtpRepository.delete(otp);
+
+                return Map.of(
+                        "message", "Registration completed successfully",
+                        "role", request.getRole().name()
+                );
+            }
+
+            case TEACHER: {
+
+                requireText(request.getFullname(), "Fullname");
+                requireText(request.getUsername(), "Username");
+
+                Teacher teacher = new Teacher();
+
+                long count = teacherRepository.count();
+                teacher.setEmpId(employeeIdGenerator.generateTeacherId(count));
+                teacher.setFullname(request.getFullname().trim());
+                teacher.setUsername(request.getUsername());
+                teacher.setEmail(email);
+
+                teacher.setPassword(
+                        passwordEncoder.encode(request.getPassword()));
+
+                teacher.setDepartment(request.getDepartment());
+                teacher.setJoiningDate(request.getJoiningDate());
+                teacher.setMobileNo(request.getMobileNo());
+                teacher.setGender(request.getGender());
+                teacher.setSubject(request.getSubject());
+                teacher.setQualification(request.getQualification());
+                teacher.setExperience(request.getExperience());
+                teacher.setJoiningDate(request.getJoiningDate());
+
+                teacher.setEmailVerified(true);
+                teacher.setAccountStatus("ACTIVE");
+
+                Teacher savedTeacher =
+                        teacherRepository.save(teacher);
+
+                emailOtpRepository.delete(otp);
+
+                return Map.of(
+                        "message", "Registration completed successfully",
+                        "role", request.getRole().name()
+                );
+            }
+
+            case HOD: {
+
+
+                requireText(request.getFullname(), "Fullname");
+                requireText(request.getUsername(), "Username");
+
+                Hod hod = new Hod();
+
+                long count = hodRepository.count();
+
+                hod.setEmpId(employeeIdGenerator.generateHodId(count));
+                hod.setFullname(request.getFullname());
+                hod.setUsername(request.getUsername());
+                hod.setEmail(email);
+
+                hod.setPassword(
+                        passwordEncoder.encode(request.getPassword()));
+
+                hod.setDepartment(request.getDepartment());
+                hod.setJoiningDate(request.getJoiningDate());
+                hod.setMobileNo(request.getMobileNo());
+                hod.setGender(request.getGender());
+                hod.setQualification(request.getQualification());
+                hod.setExperience(request.getHodExperience());
+
+                hod.setRole("HOD");
+                hod.setEmailVerified(true);
+                hod.setAccountStatus("ACTIVE");
+
+                Hod savedHod = hodRepository.save(hod);
+
+                emailOtpRepository.delete(otp);
+
+                return Map.of(
+                        "message", "Registration completed successfully",
+                        "role", request.getRole().name()
+                );
+            }
+
+            case NONTEACHING: {
+
+
+                requireText(request.getFullname(), "Fullname");
+                requireText(request.getUsername(), "Username");
+                requireText(request.getPosition(), "Position");
+
+                NonTeaching nonTeaching = new NonTeaching();
+
+                nonTeaching.setEmpId(request.getEmpId());
+                nonTeaching.setFullname(request.getFullname());
+                nonTeaching.setUsername(request.getUsername());
+                nonTeaching.setEmail(email);
+
+                nonTeaching.setPassword(
+                        passwordEncoder.encode(request.getPassword()));
+
+                nonTeaching.setDepartment(request.getDepartment());
+                nonTeaching.setJoiningDate(request.getJoiningDate());
+                nonTeaching.setPosition(request.getPosition());
+                nonTeaching.setMobileNo(request.getMobileNo());
+                nonTeaching.setGender(request.getGender());
+                nonTeaching.setQualification(request.getQualification());
+
+                nonTeaching.setRole("NONTEACHING");
+                nonTeaching.setEmailVerified(true);
+                nonTeaching.setAccountStatus("ACTIVE");
+
+                NonTeaching savedUser =
+                        nonTeachingRepository.save(nonTeaching);
+
+                emailOtpRepository.delete(otp);
+                return Map.of(
+                        "message", "Registration completed successfully",
+                        "role", request.getRole().name()
+                );
+            }
+
+            case ADMIN: {
+
+                requireText(request.getAdminName(), "Admin name");
+
+                Admin admin = new Admin();
+
+                admin.setAdminName(request.getAdminName().trim());
+                admin.setEmail(email);
+
+                admin.setPassword(
+                        passwordEncoder.encode(request.getPassword()));
+
+                admin.setDepartment(request.getDepartment());
+                admin.setMobileNumber(request.getMobileNumber());
+
+                admin.setEmailVerified(true);
+                admin.setAccountStatus("ACTIVE");
+
+                Admin savedAdmin = adminRepository.save(admin);
+
+                emailOtpRepository.delete(otp);
+
+                return Map.of(
+                        "message", "Registration completed successfully",
+                        "role", request.getRole().name()
+                );
+            }
+
+            default:
+                throw new IllegalArgumentException(
+                        "Invalid registration role");
+        }
+    }
+    private EmailOTP getVerifiedOtp(
+            String email,
+            String purpose) {
 
         EmailOTP otp = emailOtpRepository
                 .findFirstByEmailAndPurposeOrderByExpiryTimeDesc(
@@ -116,89 +368,120 @@ public class AuthService {
 
         return otp;
     }
+    private void requireText(String value, String fieldName) {
 
-    private String getOtpPurpose(String role) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException(
+                    fieldName + " is required");
+        }
+    }
 
-        if (role == null || role.isBlank()) {
-            throw new IllegalArgumentException("Role is required");
+
+    public String sendCommonOtp(
+            String inputEmail,
+            String requestedPurpose) {
+
+        String email = normalizeEmail(inputEmail);
+
+        if (requestedPurpose == null ||
+                requestedPurpose.isBlank()) {
+
+            throw new IllegalArgumentException(
+                    "OTP purpose is required");
         }
 
-        switch (role.trim().toUpperCase()) {
+        String purpose = requestedPurpose.trim().toUpperCase();
 
-            case "ROLE_USER":
-            case "USER":
-                return "REGISTRATION";
+        switch (purpose) {
 
-            case "ROLE_TEACHER":
-            case "TEACHER":
-                return "TEACHER";
+            case "REGISTRATION":
+            case "EMAIL_VERIFICATION":
 
-            case "ROLE_ADMIN":
-            case "ADMIN":
-                return "ADMIN";
+                if (emailAlreadyExists(email)) {
+
+                    throw new EmailAlreadyExistsException(
+                            "Email already registered");
+                }
+
+                return sendOtp(email, EMAIL_VERIFICATION);
+
+            case "RESET_PASSWORD":
+            case "FORGOT_PASSWORD":
+
+                if (emailAlreadyExists(email)) {
+
+                    sendOtp(email, FORGOT_PASSWORD);
+                }
+                return "If the account exists, a password reset OTP has been sent.";
 
             default:
-                throw new IllegalArgumentException("Invalid role");
+
+                throw new IllegalArgumentException(
+                        "Invalid OTP purpose");
         }
     }
+    public String sendRegistrationOtp(String inputEmail) {
 
-
-
-    public String sendCommonOtp(String email, String role) {
-
-        String purpose = getOtpPurpose(role);
-
-        return sendOtp(email, purpose);
-    }
-
-
-
-    public String verifyCommonOtp(OtpRequest request, String role) {
-
-        String purpose = getOtpPurpose(role);
-
-        verifyOtp(request, purpose);
-
-        return "Email verified successfully for " + role;
-    }
-
-    private String sendOtp(String email, String purpose) {
-
-        email = normalizeEmail(email);
+        String email = normalizeEmail(inputEmail);
 
         if (emailAlreadyExists(email)) {
             throw new EmailAlreadyExistsException(
                     "Email already registered");
         }
 
+        return sendOtp(email, EMAIL_VERIFICATION);
+    }
+
+
+    public String verifyCommonOtp(OtpRequest request) {
+
+        verifyOtp(request, EMAIL_VERIFICATION);
+
+        return "Email verified successfully";
+    }
+
+    private String sendOtp(
+            String inputEmail,
+            String purpose) {
+
+        String email = normalizeEmail(inputEmail);
+
         String otp = String.format(
-                "%04d", random.nextInt(10000));
+                "%06d",
+                random.nextInt(1_000_000));
 
         EmailOTP emailOTP = new EmailOTP();
 
         emailOTP.setEmail(email);
         emailOTP.setOtpHash(passwordEncoder.encode(otp));
         emailOTP.setPurpose(purpose);
+
         emailOTP.setExpiryTime(
-                LocalDateTime.now().plusMinutes(5));
+                LocalDateTime.now().plusMinutes(10));
+
         emailOTP.setAttempts(0);
         emailOTP.setVerified(false);
-
-
-        emailService.sendOtp(email, otp, purpose);
 
         emailOtpRepository.deleteByEmailAndPurpose(
                 email, purpose);
 
         emailOtpRepository.save(emailOTP);
 
+
+        emailService.sendOtp(email, otp, purpose);
+
         return purpose + " OTP sent successfully";
     }
 
 
+    private void verifyOtp(
+            OtpRequest request,
+            String purpose) {
 
-
-    private void verifyOtp(OtpRequest request, String purpose) {
+        if (request == null) {
+            throw new InvalidOtpException(
+                    "OTP request is required");
+        }
 
         String email = normalizeEmail(request.getEmail());
 
@@ -206,52 +489,62 @@ public class AuthService {
                 .findFirstByEmailAndPurposeOrderByExpiryTimeDesc(
                         email, purpose)
                 .orElseThrow(() ->
-                        new InvalidOtpException("OTP not found"));
+                        new InvalidOtpException(
+                                "OTP not found"));
 
         if (otp.isVerified()) {
-            throw new InvalidOtpException("OTP already used");
+
+            throw new InvalidOtpException(
+                    "OTP already used");
         }
 
         if (otp.getExpiryTime() == null ||
                 otp.getExpiryTime().isBefore(LocalDateTime.now())) {
 
             emailOtpRepository.delete(otp);
-            throw new InvalidOtpException("OTP expired");
+
+            throw new InvalidOtpException(
+                    "OTP expired");
         }
 
         if (otp.getAttempts() >= 5) {
+
             emailOtpRepository.delete(otp);
+
             throw new InvalidOtpException(
                     "Maximum OTP attempts exceeded");
         }
 
         if (request.getOtp() == null ||
-                !request.getOtp().matches("\\d{4}")) {
+                !request.getOtp().matches("\\d{6}")) {
 
             throw new InvalidOtpException(
-                    "Enter a valid 4-digit OTP");
+                    "Enter a valid 6-digit OTP");
         }
 
         if (!passwordEncoder.matches(
-                request.getOtp(), otp.getOtpHash())) {
+                request.getOtp(),
+                otp.getOtpHash())) {
 
             otp.setAttempts(otp.getAttempts() + 1);
+
             emailOtpRepository.save(otp);
 
-            throw new InvalidOtpException("Invalid OTP");
+            throw new InvalidOtpException(
+                    "Invalid OTP");
         }
 
         otp.setVerified(true);
+
         emailOtpRepository.save(otp);
     }
 
-
-
-    public String register(RegistrationRequest request) {
+    public  Map<String, String> register(RegistrationRequest request) {
 
         String email = normalizeEmail(request.getEmail());
 
         if (emailAlreadyExists(email)) {
+
             throw new EmailAlreadyExistsException(
                     "Email already registered");
         }
@@ -267,85 +560,34 @@ public class AuthService {
                     "Username is required");
         }
 
-        EmailOTP otp = getVerifiedOtp(email, "REGISTRATION");
+        EmailOTP otp = getVerifiedOtp(
+                email, EMAIL_VERIFICATION);
 
         Registration user = new Registration();
 
         user.setEmail(email);
+        user.setFullname(request.getFullname().trim());
         user.setUsername(request.getUsername().trim());
+
         user.setPassword(
                 passwordEncoder.encode(request.getPassword()));
+
         user.setMobileNo(request.getMobileNo());
         user.setGender(request.getGender());
-        user.setRole("ROLE_USER");
+        user.setRole("STUDENT");
+        user.setStd(request.getStd());
         user.setEmailVerified(true);
 
         registerRepository.save(user);
+
         emailOtpRepository.delete(otp);
 
-        return "Student registration completed successfully";
+        return Map.of("message", "Student registration completed successfully");
     }
 
 
 
-    public String registerTeacher(TeacherRegistrationRequest request) {
-
-
-        String email = normalizeEmail(request.getEmail());
-
-
-        if (emailAlreadyExists(email)) {
-            throw new EmailAlreadyExistsException(
-                    "Email already registered");
-        }
-
-
-        validatePassword(
-                request.getPassword(),
-                request.getConfirmPassword()
-        );
-
-
-        if (request.getEmpId() == null ||
-                request.getEmpId().isBlank()) {
-            throw new IllegalArgumentException(
-                    "Employee ID is required");
-        }
-
-
-        EmailOTP otp = getVerifiedOtp(email, "TEACHER");
-
-
-        Teacher teacher = new Teacher();
-
-        teacher.setEmpId(request.getEmpId().trim());
-        teacher.setEmail(email);
-        teacher.setPassword(
-                passwordEncoder.encode(request.getPassword())
-        );
-
-        teacher.setDepartment(request.getDepartment());
-        teacher.setMobileNo(request.getMobileNo());
-        teacher.setGender(request.getGender());
-        teacher.setSubject(request.getSubject());
-        teacher.setQualification(request.getQualification());
-        teacher.setExperience(request.getExperience());
-        teacher.setJoiningDate(request.getJoiningDate());
-
-        teacher.setEmailVerified(true);
-        teacher.setAccountStatus("ACTIVE");
-
-
-        Teacher savedTeacher = teacherRepository.save(teacher);
-
-        emailOtpRepository.delete(otp);
-
-        return "Teacher registered successfully. ID: "
-                + savedTeacher.getId();
-    }
-
-
-    public String registerAdmin(AdminRegistrationRequest request) {
+    public  Map<String, String> registerHod(HodRegistrationRequest request) {
 
         String email = normalizeEmail(request.getEmail());
 
@@ -358,20 +600,165 @@ public class AuthService {
                 request.getPassword(),
                 request.getConfirmPassword());
 
+        EmailOTP otp = getVerifiedOtp(
+                email, EMAIL_VERIFICATION);
+
+        Hod hod = new Hod();
+
+
+        hod.setFullname(request.getFullname());
+        hod.setUsername(request.getUsername());
+        hod.setEmail(email);
+
+        hod.setPassword(
+                passwordEncoder.encode(request.getPassword()));
+
+        hod.setDepartment(request.getDepartment());
+        hod.setMobileNo(request.getMobileNo());
+        hod.setGender(request.getGender());
+        hod.setQualification(request.getQualification());
+        hod.setExperience(request.getExperience());
+
+        hod.setRole("HOD");
+        hod.setEmailVerified(true);
+        hod.setAccountStatus("ACTIVE");
+
+        Hod savedHod = hodRepository.save(hod);
+
+        emailOtpRepository.delete(otp);
+
+        return Map.of("message", "HOD registration completed successfully");
+    }
+
+    public   Map<String, String> registerTeacher(
+            TeacherRegistrationRequest request) {
+
+
+        String email = normalizeEmail(request.getEmail());
+
+        if (emailAlreadyExists(email)) {
+
+            throw new EmailAlreadyExistsException(
+                    "Email already registered");
+        }
+
+        validatePassword(
+                request.getPassword(),
+                request.getConfirmPassword());
+
+        EmailOTP otp = getVerifiedOtp(
+                email, EMAIL_VERIFICATION);
+
+        Teacher teacher = new Teacher();
+
+        long count = teacherRepository.count();
+        teacher.setEmpId(
+                employeeIdGenerator.generateTeacherId(count));
+        teacher.setFullname(request.getFullname().trim());
+        teacher.setUsername(request.getUsername());
+        teacher.setEmail(email);
+
+        teacher.setPassword(
+                passwordEncoder.encode(request.getPassword()));
+
+        teacher.setDepartment(request.getDepartment());
+        teacher.setMobileNo(request.getMobileNo());
+        teacher.setGender(request.getGender());
+        teacher.setSubject(request.getSubject());
+        teacher.setQualification(request.getQualification());
+        teacher.setExperience(request.getExperience());
+        teacher.setJoiningDate(request.getJoiningDate());
+
+        teacher.setEmailVerified(true);
+        teacher.setAccountStatus("ACTIVE");
+
+        Teacher savedTeacher = teacherRepository.save(teacher);
+
+        emailOtpRepository.delete(otp);
+
+        return Map.of("message", "Teacher registration completed successfully");
+    }
+
+    public Map<String, String> registerNonTeaching(
+            NonTeachingRegistrationRequest request) {
+
+        String email = normalizeEmail(request.getEmail());
+
+        if (emailAlreadyExists(email)) {
+            throw new EmailAlreadyExistsException(
+                    "Email already registered");
+        }
+
+        validatePassword(
+                request.getPassword(),
+                request.getConfirmpassword());
+
+        EmailOTP otp = getVerifiedOtp(
+                email, EMAIL_VERIFICATION);
+
+        NonTeaching nonTeaching = new NonTeaching();
+
+
+        nonTeaching.setFullname(request.getFullname());
+        nonTeaching.setUsername(request.getUsername());
+        nonTeaching.setEmail(email);
+
+        nonTeaching.setPassword(
+                passwordEncoder.encode(request.getPassword()));
+
+        nonTeaching.setDepartment(request.getDepartment());
+
+        nonTeaching.setPosition(request.getPosition());
+
+        nonTeaching.setMobileNo(request.getMobileNo());
+        nonTeaching.setGender(request.getGender());
+        nonTeaching.setQualification(request.getQualification());
+
+        nonTeaching.setRole("NONTEACHING");
+        nonTeaching.setEmailVerified(true);
+        nonTeaching.setAccountStatus("ACTIVE");
+
+        NonTeaching savedUser =
+                nonTeachingRepository.save(nonTeaching);
+
+        emailOtpRepository.delete(otp);
+
+        return Map.of("message", "Teacher registration completed successfully");
+    }
+
+    public String registerAdmin(
+            AdminRegistrationRequest request) {
+
+        String email = normalizeEmail(request.getEmail());
+
+        if (emailAlreadyExists(email)) {
+
+            throw new EmailAlreadyExistsException(
+                    "Email already registered");
+        }
+
+        validatePassword(
+                request.getPassword(),
+                request.getConfirmPassword());
+
         if (request.getAdminName() == null ||
                 request.getAdminName().isBlank()) {
+
             throw new IllegalArgumentException(
                     "Admin name is required");
         }
 
-        EmailOTP otp = getVerifiedOtp(email, "ADMIN");
+        EmailOTP otp = getVerifiedOtp(
+                email, EMAIL_VERIFICATION);
 
         Admin admin = new Admin();
 
         admin.setAdminName(request.getAdminName().trim());
         admin.setEmail(email);
+
         admin.setPassword(
                 passwordEncoder.encode(request.getPassword()));
+
         admin.setDepartment(request.getDepartment());
         admin.setMobileNumber(request.getMobileNumber());
         admin.setEmailVerified(true);
@@ -380,6 +767,7 @@ public class AuthService {
         Admin savedAdmin = adminRepository.save(admin);
 
         if (savedAdmin.getAdminId() == null) {
+
             throw new RuntimeException(
                     "Admin was not saved with a MongoDB ID");
         }
@@ -390,59 +778,115 @@ public class AuthService {
                 + savedAdmin.getAdminId();
     }
 
-    public String login(LoginRequest request) {
+
+
+    public Map<String, String> login(LoginRequest request) {
 
         String email = normalizeEmail(request.getEmail());
 
-        Registration user = registerRepository
-                .findByEmail(email)
-                .orElseThrow(() ->
-                        new InvalidPasswordException(
-                                "Invalid email or password"));
+        Optional<Registration> userOptional =
+                registerRepository.findByEmail(email);
 
-        if (!passwordEncoder.matches(
-                request.getPassword(), user.getPassword())) {
+        if (userOptional.isPresent()) {
 
-            throw new InvalidPasswordException(
-                    "Invalid email or password");
+            Registration user = userOptional.get();
+
+            if (!passwordEncoder.matches(
+                    request.getPassword(), user.getPassword())) {
+                throw new InvalidPasswordException(
+                        "Invalid email or password");
+            }
+
+            if (!user.isEmailVerified()) {
+                throw new EmailNotVerifiedException(
+                        "Please verify your email");
+            }
+
+            return loginResponse(user.getEmail(), user.getRole());
         }
 
-        if (!user.isEmailVerified()) {
-            throw new EmailNotVerifiedException(
-                    "Please verify your email");
+        Optional<Teacher> teacherOptional =
+                teacherRepository.findByEmail(email);
+
+        if (teacherOptional.isPresent()) {
+
+            Teacher teacher = teacherOptional.get();
+
+            if (!passwordEncoder.matches(
+                    request.getPassword(), teacher.getPassword())) {
+                throw new InvalidPasswordException(
+                        "Invalid email or password");
+            }
+
+            if (!teacher.isEmailVerified() ||
+                    !"ACTIVE".equals(teacher.getAccountStatus())) {
+                throw new EmailNotVerifiedException(
+                        "Teacher account is not active");
+            }
+
+            return loginResponse(teacher.getEmail(), "TEACHER");
         }
 
-        return jwtService.generateToken(
-                user.getEmail(), user.getRole());
+        Optional<NonTeaching> nonTeachingOptional =
+                nonTeachingRepository.findByEmail(email);
+
+        if (nonTeachingOptional.isPresent()) {
+
+            NonTeaching nonTeaching = nonTeachingOptional.get();
+
+            if (!passwordEncoder.matches(
+                    request.getPassword(), nonTeaching.getPassword())) {
+                throw new InvalidPasswordException(
+                        "Invalid email or password");
+            }
+
+            if (!nonTeaching.isEmailVerified() ||
+                    !"ACTIVE".equals(nonTeaching.getAccountStatus())) {
+                throw new EmailNotVerifiedException(
+                        "Non-Teaching account is not active");
+            }
+
+            return loginResponse(nonTeaching.getEmail(), "NONTEACHING");
+        }
+
+        Optional<Hod> hodOptional =
+                hodRepository.findByEmail(email);
+
+        if (hodOptional.isPresent()) {
+
+            Hod hod = hodOptional.get();
+
+            if (!passwordEncoder.matches(
+                    request.getPassword(), hod.getPassword())) {
+                throw new InvalidPasswordException(
+                        "Invalid email or password");
+            }
+
+            if (!hod.isEmailVerified() ||
+                    !"ACTIVE".equals(hod.getAccountStatus())) {
+                throw new EmailNotVerifiedException(
+                        "HOD account is not active");
+            }
+
+            return loginResponse(hod.getEmail(), "HOD");
+        }
+
+        throw new InvalidPasswordException(
+                "Invalid email or password");
     }
 
-    public String teacherLogin(LoginRequest request) {
+    private Map<String, String> loginResponse(
+            String email, String role) {
 
-        String email = normalizeEmail(request.getEmail());
+        String token = jwtService.generateToken(email, role);
 
-        Teacher teacher = teacherRepository
-                .findByEmail(email)
-                .orElseThrow(() ->
-                        new InvalidPasswordException(
-                                "Invalid email or password"));
-
-        if (!passwordEncoder.matches(
-                request.getPassword(), teacher.getPassword())) {
-
-            throw new InvalidPasswordException(
-                    "Invalid email or password");
-        }
-
-        if (!teacher.isEmailVerified() ||
-                !"ACTIVE".equals(teacher.getAccountStatus())) {
-
-            throw new EmailNotVerifiedException(
-                    "Teacher account is not active");
-        }
-
-        return jwtService.generateToken(
-                teacher.getEmail(), "ROLE_TEACHER");
+        return Map.of(
+                "token", token,
+                "email", email,
+                "role", role
+        );
     }
+
 
 
     public String adminLogin(LoginRequest request) {
@@ -456,7 +900,8 @@ public class AuthService {
                                 "Invalid email or password"));
 
         if (!passwordEncoder.matches(
-                request.getPassword(), admin.getPassword())) {
+                request.getPassword(),
+                admin.getPassword())) {
 
             throw new InvalidPasswordException(
                     "Invalid email or password");
@@ -470,152 +915,126 @@ public class AuthService {
         }
 
         return jwtService.generateToken(
-                admin.getEmail(), "ROLE_ADMIN");
+                admin.getEmail(),
+                "ADMIN");
     }
 
 
-    public void forgotPassword(String inputEmail) {
+    public String forgotPassword(String inputEmail) {
 
         String email = normalizeEmail(inputEmail);
 
-        String username;
+        if (emailAlreadyExists(email)) {
 
-        if (registerRepository.existsByEmail(email)) {
-
-            username = registerRepository.findByEmail(email)
-                    .orElseThrow().getUsername();
-
-        } else if (teacherRepository.existsByEmail(email)) {
-
-            username = teacherRepository.findByEmail(email)
-                    .orElseThrow().getEmpId();
-
-        } else if (adminRepository.existsByEmail(email)) {
-
-            username = adminRepository.findByEmail(email)
-                    .orElseThrow().getAdminName();
-
-        } else {
-            return;
+            sendOtp(email, FORGOT_PASSWORD);
         }
 
-
-        byte[] randomBytes = new byte[32];
-        random.nextBytes(randomBytes);
-
-        String token = Base64.getUrlEncoder()
-                .withoutPadding()
-                .encodeToString(randomBytes);
-
-        String hashedToken = passwordEncoder.encode(token);
-
-
-        passWordResetRepository.deleteByEmail(email);
-
-
-        PassWordResetToken resetToken = new PassWordResetToken();
-
-        resetToken.setEmail(email);
-        resetToken.setHashToken(hashedToken);
-        resetToken.setExpDate(
-                LocalDateTime.now().plusMinutes(15));
-        resetToken.setUsed(false);
-
-        passWordResetRepository.save(resetToken);
-
-
-        String resetLink =
-                "http://localhost:3000/reset-password?token=" + token;
-
-
-        SimpleMailMessage message = new SimpleMailMessage();
-
-        message.setTo(email);
-        message.setSubject("School Portal - Password Reset");
-
-        message.setText(
-                "Hello " + username + ",\n\n" +
-                        "You requested a password reset.\n\n" +
-                        "Click the following link:\n" +
-                        resetLink +
-                        "\n\nThis link expires in 15 minutes."
-        );
-
-        mailSender.send(message);
+        return "If the account exists, a password reset OTP has been sent.";
     }
 
-    public void resetPassword(String token, String newPassword) {
 
-        if (token == null || token.isBlank()) {
-            throw new InvalidResetTokenException(
-                    "Reset token is required");
-        }
 
-        if (newPassword == null || newPassword.length() < 8) {
+    public String verifyResetOtp(OtpRequest request) {
+
+        verifyOtp(request, FORGOT_PASSWORD);
+
+        return "Password reset OTP verified successfully";
+    }
+
+
+
+    public String resetPassword(
+            String inputEmail,
+            String newPassword) {
+
+        String email = normalizeEmail(inputEmail);
+
+        EmailOTP otp = getVerifiedOtp(email, FORGOT_PASSWORD);
+
+        if (newPassword == null ||
+                newPassword.isBlank() ||
+                newPassword.length() < 8) {
+
             throw new InvalidPasswordException(
                     "Password must contain at least 8 characters");
         }
-
-        PassWordResetToken resetToken =
-                passWordResetRepository.findAll()
-                        .stream()
-                        .filter(t -> !t.isUsed())
-                        .filter(t -> t.getExpDate() != null &&
-                                t.getExpDate().isAfter(LocalDateTime.now()))
-                        .filter(t -> t.getHashToken() != null &&
-                                passwordEncoder.matches(
-                                        token,
-                                        t.getHashToken()))
-                        .findFirst()
-                        .orElseThrow(() ->
-                                new InvalidResetTokenException(
-                                        "Invalid or expired reset token"));
-
-        String email = resetToken.getEmail();
 
         String encodedPassword =
                 passwordEncoder.encode(newPassword);
 
         if (registerRepository.existsByEmail(email)) {
 
-            Registration user =
-                    registerRepository.findByEmail(email).orElseThrow();
+            Registration user = registerRepository
+                    .findByEmail(email)
+                    .orElseThrow();
 
             user.setPassword(encodedPassword);
             registerRepository.save(user);
+        }
 
-        } else if (teacherRepository.existsByEmail(email)) {
+        else if (teacherRepository.existsByEmail(email)) {
 
-            Teacher teacher =
-                    teacherRepository.findByEmail(email).orElseThrow();
+            Teacher teacher = teacherRepository
+                    .findByEmail(email)
+                    .orElseThrow();
 
             teacher.setPassword(encodedPassword);
             teacherRepository.save(teacher);
+        }
 
-        } else if (adminRepository.existsByEmail(email)) {
+        else if (nonTeachingRepository.existsByEmail(email)) {
 
-            Admin admin =
-                    adminRepository.findByEmail(email).orElseThrow();
+            NonTeaching nonTeaching = nonTeachingRepository
+                    .findByEmail(email)
+                    .orElseThrow();
+
+            nonTeaching.setPassword(encodedPassword);
+            nonTeachingRepository.save(nonTeaching);
+        }
+
+        else if (hodRepository.existsByEmail(email)) {
+
+            Hod hod = hodRepository
+                    .findByEmail(email)
+                    .orElseThrow();
+
+            hod.setPassword(encodedPassword);
+            hodRepository.save(hod);
+        }
+
+        else if (adminRepository.existsByEmail(email)) {
+
+            Admin admin = adminRepository
+                    .findByEmail(email)
+                    .orElseThrow();
 
             admin.setPassword(encodedPassword);
             adminRepository.save(admin);
-
-        } else {
-            throw new InvalidResetTokenException("Account not found");
         }
 
-        resetToken.setUsed(true);
-        passWordResetRepository.save(resetToken);
+        else {
+            throw new IllegalArgumentException("User not found");
+        }
+
+        emailOtpRepository.delete(otp);
+
+        return "Password reset successfully";
     }
 
-    public String updateUser(String id, RegistrationRequest request) {
+
+
+    public String updateUser(
+            String id,
+            RegistrationRequest request) {
 
         Registration user = registerRepository.findById(id)
                 .orElseThrow(() ->
-                        new IllegalArgumentException("User not found"));
+                        new IllegalArgumentException(
+                                "User not found"));
 
         if (request.getUsername() != null &&
                 !request.getUsername().isBlank()) {
+
             user.setUsername(request.getUsername().trim());
         }
 
@@ -632,26 +1051,14 @@ public class AuthService {
         return "User updated successfully";
     }
 
-
-    public String deleteUser(String id) {
-
-        Registration user = registerRepository.findById(id)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("User not found"));
-
-        registerRepository.delete(user);
-
-        return "User deleted successfully";
-    }
-
-
     public String updateTeacher(
             String id,
             TeacherRegistrationRequest request) {
 
         Teacher teacher = teacherRepository.findById(id)
                 .orElseThrow(() ->
-                        new IllegalArgumentException("Teacher not found"));
+                        new IllegalArgumentException(
+                                "Teacher not found"));
 
         if (request.getDepartment() != null) {
             teacher.setDepartment(request.getDepartment());
@@ -687,28 +1094,18 @@ public class AuthService {
     }
 
 
-    public String deleteTeacher(String id) {
-
-        Teacher teacher = teacherRepository.findById(id)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Teacher not found"));
-
-        teacherRepository.delete(teacher);
-
-        return "Teacher deleted successfully";
-    }
-
-
     public String updateAdmin(
             String id,
             AdminRegistrationRequest request) {
 
         Admin admin = adminRepository.findById(id)
                 .orElseThrow(() ->
-                        new IllegalArgumentException("Admin not found"));
+                        new IllegalArgumentException(
+                                "Admin not found"));
 
         if (request.getAdminName() != null &&
                 !request.getAdminName().isBlank()) {
+
             admin.setAdminName(request.getAdminName());
         }
 
@@ -725,59 +1122,108 @@ public class AuthService {
         return "Admin updated successfully";
     }
 
-
-    public String deleteAdmin(String id) {
-
-        Admin admin = adminRepository.findById(id)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Admin not found"));
-
-        adminRepository.delete(admin);
-
-        return "Admin deleted successfully";
-    }
     public List<Object> getAllUsers() {
 
         List<Object> users = new ArrayList<>();
 
-        users.addAll(registerRepository.findAll());
-        users.addAll(teacherRepository.findAll());
-        users.addAll(adminRepository.findAll());
+        registerRepository.findAll()
+                .stream()
+                .filter(user -> !user.isDeleted())
+                .forEach(users::add);
+
+        teacherRepository.findAll()
+                .stream()
+                .filter(user -> !user.isDeleted())
+                .forEach(users::add);
+
+        nonTeachingRepository.findAll()
+                .stream()
+                .filter(user -> !user.isDeleted())
+                .forEach(users::add);
+
+        hodRepository.findAll()
+                .stream()
+                .filter(user -> !user.isDeleted())
+                .forEach(users::add);
+
+        adminRepository.findAll()
+                .stream()
+                .filter(user -> !user.isDeleted())
+                .forEach(users::add);
 
         return users;
     }
 
+
+
     public Object getUserById(String id) {
 
-        if (registerRepository.existsById(id)) {
-            return registerRepository.findById(id).get();
+        Optional<Registration> student =
+                registerRepository.findById(id);
+
+        if (student.isPresent()) {
+            return student.get();
         }
 
-        if (teacherRepository.existsById(id)) {
-            return teacherRepository.findById(id).get();
+        Optional<Teacher> teacher =
+                teacherRepository.findById(id);
+
+        if (teacher.isPresent()) {
+            return teacher.get();
         }
 
-        if (adminRepository.existsById(id)) {
-            return adminRepository.findById(id).get();
+        Optional<NonTeaching> nonTeaching =
+                nonTeachingRepository.findById(id);
+
+        if (nonTeaching.isPresent()) {
+            return nonTeaching.get();
+        }
+
+        Optional<Hod> hod =
+                hodRepository.findById(id);
+
+        if (hod.isPresent()) {
+            return hod.get();
+        }
+
+        Optional<Admin> admin =
+                adminRepository.findById(id);
+
+        if (admin.isPresent()) {
+            return admin.get();
         }
 
         throw new IllegalArgumentException("User not found");
     }
-    public List<Object> getUsersByRole(String role) {
+
+
+    public List<Object> getUsersByRole(Role role) {
+
+        if (role == null) {
+            throw new IllegalArgumentException("Role is required");
+        }
 
         List<Object> users = new ArrayList<>();
 
-        switch (role.toUpperCase()) {
+        switch (role) {
 
-            case "ROLE_USER":
+            case STUDENT:
                 users.addAll(registerRepository.findAll());
                 break;
 
-            case "ROLE_TEACHER":
+            case TEACHER:
                 users.addAll(teacherRepository.findAll());
                 break;
 
-            case "ROLE_ADMIN":
+            case NONTEACHING:
+                users.addAll(nonTeachingRepository.findAll());
+                break;
+
+            case HOD:
+                users.addAll(hodRepository.findAll());
+                break;
+
+            case ADMIN:
                 users.addAll(adminRepository.findAll());
                 break;
 
@@ -788,4 +1234,103 @@ public class AuthService {
         return users;
     }
 
+
+    public String deleteUserById(String id) {
+
+        if (id == null || id.isBlank()) {
+            throw new IllegalArgumentException("User ID is required");
+        }
+
+        Optional<Registration> student =
+                registerRepository.findById(id);
+
+        if (student.isPresent()) {
+
+            Registration user = student.get();
+
+            if (user.isDeleted()) {
+                return "Student is already deleted";
+            }
+
+            user.setDeleted(true);
+            registerRepository.save(user);
+
+            return "Student soft deleted successfully";
+        }
+
+        Optional<Teacher> teacher =
+                teacherRepository.findById(id);
+
+        if (teacher.isPresent()) {
+
+            Teacher user = teacher.get();
+
+            if (user.isDeleted()) {
+                return "Teacher is already deleted";
+            }
+
+            user.setDeleted(true);
+            teacherRepository.save(user);
+
+            return "Teacher soft deleted successfully";
+        }
+
+        Optional<NonTeaching> nonTeaching =
+                nonTeachingRepository.findById(id);
+
+        if (nonTeaching.isPresent()) {
+
+            NonTeaching user = nonTeaching.get();
+
+            if (user.isDeleted()) {
+                return "Non-teaching staff is already deleted";
+            }
+
+            user.setDeleted(true);
+            nonTeachingRepository.save(user);
+
+            return "Non-teaching staff soft deleted successfully";
+        }
+
+        Optional<Hod> hod =
+                hodRepository.findById(id);
+
+        if (hod.isPresent()) {
+
+            Hod user = hod.get();
+
+            if (user.isDeleted()) {
+                return "HOD is already deleted";
+            }
+
+            user.setDeleted(true);
+            hodRepository.save(user);
+
+            return "HOD soft deleted successfully";
+        }
+
+        Optional<Admin> admin =
+                adminRepository.findById(id);
+
+        if (admin.isPresent()) {
+
+            Admin user = admin.get();
+
+            if (user.isDeleted()) {
+                return "Admin is already deleted";
+            }
+
+            user.setDeleted(true);
+            adminRepository.save(user);
+
+            return "Admin soft deleted successfully";
+        }
+
+        throw new ResponseStatusException(
+                HttpStatus.NOT_FOUND,
+                "User not found with ID: " + id
+        );
+    }
+
 }
+

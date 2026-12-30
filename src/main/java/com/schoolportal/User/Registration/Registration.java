@@ -3,27 +3,83 @@ package com.schoolportal.User.Registration;
 
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
+import java.time.LocalDate;
 
 @Document(collection = "Registration")
 public class Registration {
 
     @Id
     private String id;
+    private String fullName;
 
     private String email;
-    private String username;
+    private String userName;
     private String password;
-    private String confirmpassword;
+    private String confirmPassword;
+
     private String mobileNo;
+    private LocalDate birthDate;
     private String gender;
     private String role;
+    private String std;
+    private String address;
+    private String parentNo;
+    private boolean deleted = false;
+
+    public boolean isDeleted() {
+        return deleted;
+    }
+
+    public void setDeleted(boolean deleted) {
+        this.deleted = deleted;
+    }
+
+    public LocalDate getBirthDate() {
+        return birthDate;
+    }
+
+    public void setBirthDate(LocalDate birthDate) {
+        this.birthDate = birthDate;
+    }
+
+    public String getFullname() {
+        return fullName;
+    }
+
+    public void setFullname(String fullname) {
+        this.fullName = fullName;
+    }
+
+    public String getStd() {
+        return std;
+    }
+
+    public String getParentNo() {
+        return parentNo;
+    }
+
+    public void setParentNo(String parentNo) {
+        this.parentNo = parentNo;
+    }
+
+    public String getAddress() {
+        return address;
+    }
+
+    public void setAddress(String address) {
+        this.address = address;
+    }
+
+    public void setStd(String std) {
+        this.std = std;
+    }
 
     public String getConfirmPassword() {
-        return confirmpassword;
+        return confirmPassword;
     }
 
     public void setConfirmPassword(String confirmpassword) {
-        this.confirmpassword = confirmpassword;
+        this.confirmPassword = confirmpassword;
     }
 
     private boolean emailVerified = false;
@@ -45,11 +101,11 @@ public class Registration {
     }
 
     public String getUsername() {
-        return username;
+        return userName;
     }
 
     public void setUsername(String username) {
-        this.username = username;
+        this.userName = username;
     }
 
     public String getPassword() {

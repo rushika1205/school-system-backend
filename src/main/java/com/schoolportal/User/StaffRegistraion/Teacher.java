@@ -13,6 +13,8 @@ public class Teacher {
     private String id;
 
     private String empId;
+    private String fullname;
+    private String username;
     private String email;
     private String password;
     private String subject;
@@ -24,6 +26,43 @@ public class Teacher {
     private LocalDate joiningDate;
     private boolean emailVerified;
     private String accountStatus;
+    private LocalDate birthDate;
+    private boolean deleted = false;
+
+    public boolean isDeleted() {
+        return deleted;
+    }
+
+    public void setDeleted(boolean deleted) {
+        this.deleted = deleted;
+    }
+
+    public LocalDate getBirthDate() {
+        return birthDate;
+    }
+
+    public void setBirthDate(LocalDate birthDate) {
+        this.birthDate = birthDate;
+    }
+
+
+    public String getFullname() {
+        return fullname;
+    }
+
+    public void setFullname(String fullname) {
+        this.fullname = fullname;
+    }
+
+    public String getUsername() {
+        return username;
+    }
+
+    public void setUsername(String username) {
+        this.username = username;
+    }
+
+
 
     public String getId() {
         return id;

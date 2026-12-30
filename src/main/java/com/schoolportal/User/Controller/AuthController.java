@@ -2,15 +2,19 @@
 package com.schoolportal.User.Controller;
 
 import com.schoolportal.User.DTO.*;
+import com.schoolportal.User.Enum.Role;
 import com.schoolportal.User.Password.PassWordReset;
 import com.schoolportal.User.Service.AuthService;
 
 import jakarta.validation.Valid;
+import com.schoolportal.User.DTO.CommonRegistrationRequest;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -26,98 +30,68 @@ public class AuthController {
 
     @PostMapping("/send-otp")
     public ResponseEntity<String> sendOtp(
-            @RequestParam String email,
-            @RequestParam String role) {
+            @RequestParam String email) {
 
         return ResponseEntity.ok(
-                authService.sendCommonOtp(email, role)
-        );
+                authService.sendRegistrationOtp(email));
     }
 
 
     @PostMapping("/verify-otp")
     public ResponseEntity<String> verifyOtp(
-            @RequestBody OtpRequest request,
-            @RequestParam String role) {
+            @RequestBody OtpRequest request) {
 
         return ResponseEntity.ok(
-                authService.verifyCommonOtp(request, role)
+                authService.verifyCommonOtp(request)
         );
     }
 
     @PostMapping("/register")
-    public ResponseEntity<String> register(
-            @Valid @RequestBody RegistrationRequest request) {
+    public Map<String, String> register(
+            @RequestBody CommonRegistrationRequest request) {
 
-        return ResponseEntity.ok(
-                authService.register(request)
-        );
+        return authService.register(request);
     }
 
 
 
     @PostMapping("/login")
-    public ResponseEntity<String> login(
-            @RequestBody LoginRequest request) {
+    public Map<String, String> login(
+            @Valid @RequestBody LoginRequest request) {
 
-        return ResponseEntity.ok(
-                authService.login(request)
-        );
+        return authService.login(request);
     }
-
 
     @PostMapping("/forgot-password")
     public ResponseEntity<String> forgotPassword(
             @RequestParam String email) {
 
-        authService.forgotPassword(email);
-
         return ResponseEntity.ok(
-                "If the account exists, a reset link will be sent."
+                authService.forgotPassword(email)
         );
     }
 
-    @PostMapping("/reset-password")
-    public ResponseEntity<?> resetPassword(
+
+    @PostMapping("/verify-reset-otp")
+    public ResponseEntity<String> verifyResetOtp(
+            @RequestBody OtpRequest request) {
+
+        return ResponseEntity.ok(
+                authService.verifyResetOtp(request)
+        );
+    }
+
+
+    @PutMapping("/reset-password")
+    public ResponseEntity<String> resetPassword(
             @Valid @RequestBody PassWordReset request) {
 
-        authService.resetPassword(
-                request.getToken(),
-                request.getNewPassword()
-        );
-
         return ResponseEntity.ok(
-                "Password reset successfully"
+                authService.resetPassword(
+                        request.getEmail(),
+                        request.getNewPassword()
+                )
         );
-    }
-
-
-
-
-    @PostMapping("/register-admin")
-    public ResponseEntity<String> registerAdmin(
-            @RequestBody AdminRegistrationRequest request) {
-
-        return ResponseEntity.ok(
-                authService.registerAdmin(request)
-        );
-    }
-
-
-
-
-    @PostMapping("/register-teacher")
-    public String registerTeacher(
-            @RequestBody TeacherRegistrationRequest request) {
-
-        return authService.registerTeacher(request);
-    }
-
-    @PostMapping("/teacher-login")
-    public String teacherLogin(
-            @RequestBody LoginRequest request) {
-
-        return authService.teacherLogin(request);
     }
 
 
@@ -132,16 +106,15 @@ public class AuthController {
     }
 
 
-
-
-    @DeleteMapping("/delete-user/{id}")
-    public ResponseEntity<String> deleteUser(
-            @PathVariable String id) {
+    @PostMapping("/admin-login")
+    public ResponseEntity<String> adminLogin(
+            @RequestBody LoginRequest request) {
 
         return ResponseEntity.ok(
-                authService.deleteUser(id)
+                authService.adminLogin(request)
         );
     }
+
 
 
     @PutMapping("/update-admin/{id}")
@@ -154,19 +127,6 @@ public class AuthController {
         );
     }
 
-
-    @DeleteMapping("/delete-admin/{id}")
-    public ResponseEntity<String> deleteAdmin(
-            @PathVariable String id) {
-
-        return ResponseEntity.ok(
-                authService.deleteAdmin(id)
-        );
-    }
-
-
-
-
     @PutMapping("/update-teacher/{id}")
     public ResponseEntity<String> updateTeacher(
             @PathVariable String id,
@@ -174,18 +134,6 @@ public class AuthController {
 
         return ResponseEntity.ok(
                 authService.updateTeacher(id, request)
-        );
-    }
-
-
-
-
-    @DeleteMapping("/delete-teacher/{id}")
-    public ResponseEntity<String> deleteTeacher(
-            @PathVariable String id) {
-
-        return ResponseEntity.ok(
-                authService.deleteTeacher(id)
         );
     }
 
@@ -208,12 +156,30 @@ public class AuthController {
     }
 
 
-    @GetMapping("/users/role/{role}")
-    public ResponseEntity<List<Object>> getUsersByRole(
-            @PathVariable String role) {
+    @GetMapping("/role/{role}")
+    public List<Object> getUsersByRole(@PathVariable String role) {
+
+        Role selectedRole;
+
+        try {
+            selectedRole = Role.valueOf(role.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Invalid role: " + role);
+        }
+
+        return authService.getUsersByRole(selectedRole);
+    }
+
+    @DeleteMapping("/users/{id}")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    public ResponseEntity<Map<String, String>> deleteUser(
+            @PathVariable String id) {
+
+        String message = authService.deleteUserById(id);
 
         return ResponseEntity.ok(
-                authService.getUsersByRole(role)
+                Map.of("message", message)
         );
     }
+
 }
