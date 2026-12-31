@@ -1,3 +1,4 @@
+
 package com.schoolportal.studentSection.attendance.service;
 
 import java.time.Duration;
@@ -49,6 +50,7 @@ public class AttendanceServiceImpl implements AttendanceService {
         this.graceMinutes = graceMinutes;
     }
 
+    // MARK ATTENDANCE
     @Override
     public AttendanceResponseDto markAttendance(AttendanceRequestDto request) {
 
@@ -56,14 +58,13 @@ public class AttendanceServiceImpl implements AttendanceService {
 
         String personId = resolvePersonId(
                 request.getPersonId(),
-                request.getStudentId(),
-                request.getEmail()
+                request.getStudentId()
         );
 
         Attendance attendance = findAttendance(
                 role, personId, request.getDate())
                 .orElse(createAttendance(
-                        role, personId, request.getEmail(), request.getDate()));
+                        role, personId, request.getDate()));
 
         String status = request.getStatus() == null
                 ? "" : request.getStatus().trim().toUpperCase();
@@ -79,11 +80,11 @@ public class AttendanceServiceImpl implements AttendanceService {
         attendance.setStatus(status);
         attendance.setRole(role);
         attendance.setPersonId(personId);
-        attendance.setEmail(request.getEmail());
 
         return mapToResponse(repo.save(attendance));
     }
 
+    // CLOCK IN
     @Override
     public AttendanceResponseDto clockIn(ClockInOutRequestDto request) {
 
@@ -91,8 +92,7 @@ public class AttendanceServiceImpl implements AttendanceService {
 
         String personId = resolvePersonId(
                 request.getPersonId(),
-                request.getStudentId(),
-                request.getEmail()
+                request.getStudentId()
         );
 
         LocalDate today = LocalDate.now(ZoneId.of("Asia/Kolkata"));
@@ -108,7 +108,7 @@ public class AttendanceServiceImpl implements AttendanceService {
         }
 
         Attendance attendance = existing.orElse(
-                createAttendance(role, personId, request.getEmail(), today));
+                createAttendance(role, personId, today));
 
         LocalDateTime now =
                 LocalDateTime.now(ZoneId.of("Asia/Kolkata"));
@@ -117,7 +117,6 @@ public class AttendanceServiceImpl implements AttendanceService {
         attendance.setStatus("PENDING");
         attendance.setRole(role);
         attendance.setPersonId(personId);
-        attendance.setEmail(request.getEmail());
 
         attendance.setLate(
                 now.toLocalTime().isAfter(
@@ -126,21 +125,24 @@ public class AttendanceServiceImpl implements AttendanceService {
         return mapToResponse(repo.save(attendance));
     }
 
+    // CREATE ATTENDANCE
     private Attendance createAttendance(
-            String role, String personId, String email, LocalDate date) {
+            String role, String personId, LocalDate date) {
 
         Attendance attendance = new Attendance();
 
         attendance.setRole(role);
         attendance.setPersonId(personId);
+
         attendance.setStudentId(
                 "STUDENT".equals(role) ? personId : null);
-        attendance.setEmail(email);
+
         attendance.setDate(date);
 
         return attendance;
     }
 
+    // CLOCK OUT
     @Override
     public AttendanceResponseDto clockOut(ClockInOutRequestDto request) {
 
@@ -148,8 +150,7 @@ public class AttendanceServiceImpl implements AttendanceService {
 
         String personId = resolvePersonId(
                 request.getPersonId(),
-                request.getStudentId(),
-                request.getEmail()
+                request.getStudentId()
         );
 
         LocalDate today = LocalDate.now(ZoneId.of("Asia/Kolkata"));
@@ -193,27 +194,41 @@ public class AttendanceServiceImpl implements AttendanceService {
         return mapToResponse(repo.save(attendance));
     }
 
+    // GET ATTENDANCE BY STUDENT ID
     @Override
     public List<AttendanceResponseDto> getByStudent(String studentId) {
 
-        return repo.findByStudentId(studentId)
+        if (studentId == null || studentId.isBlank()) {
+            throw new InvalidAttendanceException(
+                    "Student ID is required.");
+        }
+
+        return repo.findByStudentId(studentId.trim())
                 .stream()
                 .map(this::mapToResponse)
                 .toList();
     }
 
+    // GET ATTENDANCE BY ROLE AND PERSON ID
     @Override
     public List<AttendanceResponseDto> getByRoleAndPerson(
             String role, String personId) {
 
         String normalizedRole = resolveRole(role);
 
-        return repo.findByRoleAndPersonId(normalizedRole, personId)
+        if (personId == null || personId.isBlank()) {
+            throw new InvalidAttendanceException(
+                    "Person ID is required.");
+        }
+
+        return repo.findByRoleAndPersonId(
+                        normalizedRole, personId.trim())
                 .stream()
                 .map(this::mapToResponse)
                 .toList();
     }
 
+    // FIND ATTENDANCE
     private Optional<Attendance> findAttendance(
             String role, String personId, LocalDate date) {
 
@@ -232,6 +247,7 @@ public class AttendanceServiceImpl implements AttendanceService {
         return Optional.empty();
     }
 
+    // VALIDATE ROLE
     private String resolveRole(String role) {
 
         String normalized = role == null
@@ -247,24 +263,25 @@ public class AttendanceServiceImpl implements AttendanceService {
         return normalized;
     }
 
+    // RESOLVE PERSON ID - NO EMAIL
     private String resolvePersonId(
-            String personId, String studentId, String email) {
+            String personId, String studentId) {
 
         String resolved = personId != null && !personId.isBlank()
                 ? personId.trim()
                 : studentId != null && !studentId.isBlank()
                   ? studentId.trim()
-                  : email != null && !email.isBlank()
-                    ? email.trim() : "";
+                  : "";
 
         if (resolved.isBlank()) {
             throw new InvalidAttendanceException(
-                    "personId, studentId, or email is required.");
+                    "personId or studentId is required.");
         }
 
         return resolved;
     }
 
+    // MAP ENTITY TO RESPONSE DTO
     private AttendanceResponseDto mapToResponse(Attendance attendance) {
 
         String role = attendance.getRole() == null
@@ -302,7 +319,6 @@ public class AttendanceServiceImpl implements AttendanceService {
         response.setStudentId(attendance.getStudentId());
         response.setPersonId(personId);
         response.setRole(role);
-        response.setEmail(attendance.getEmail());
         response.setDate(attendance.getDate());
         response.setStatus(attendance.getStatus());
         response.setClockInTime(attendance.getClockInTime());
