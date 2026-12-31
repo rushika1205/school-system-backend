@@ -26,6 +26,7 @@ public class Registration {
     private String parentNo;
     private boolean deleted = false;
     private String accountStatus = "PENDING";
+    private  int attendance;
 
     public String getAccountStatus() {
         return accountStatus;
