@@ -1,9 +1,11 @@
-package com.schoolportal.admission.controller;
+package com.schoolportal.studentSection.admission.controller;
 
-import com.schoolportal.admission.dto.StudentAdmissionRequest;
-import com.schoolportal.admission.dto.StudentAdmissionResponse;
-import com.schoolportal.admission.entity.AdmissionStatus;
-import com.schoolportal.admission.service.StudentAdmissionService;
+
+
+import com.schoolportal.studentSection.admission.dto.StudentAdmissionRequest;
+import com.schoolportal.studentSection.admission.dto.StudentAdmissionResponse;
+import com.schoolportal.studentSection.admission.entity.AdmissionStatus;
+import com.schoolportal.studentSection.admission.service.StudentAdmissionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

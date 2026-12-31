@@ -1,4 +1,4 @@
-package com.schoolportal.studentSection.CheckInOut;
+package com.schoolportal.studentSection.CheckInOut.Entity;
 
 public enum UserRole {
 

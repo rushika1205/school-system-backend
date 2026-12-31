@@ -1,4 +1,4 @@
-package com.School.School_Portal.studentSection.student;
+package com.schoolportal.studentSection.student;
 
 import org.springframework.data.mongodb.repository.MongoRepository;
 

@@ -1,6 +1,6 @@
-package com.schoolportal.admission.dto;
+package com.schoolportal.studentSection.admission.dto;
 
-import com.schoolportal.admission.entity.AdmissionStatus;
+import com.schoolportal.studentSection.admission.entity.AdmissionStatus;
 import lombok.Data;
 
 import java.time.LocalDate;

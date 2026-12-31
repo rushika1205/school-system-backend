@@ -1,4 +1,4 @@
-package com.schoolportal.admission.exception;
+package com.schoolportal.studentSection.admission.exception;
 
 import java.time.LocalDateTime;
 import java.util.Map;

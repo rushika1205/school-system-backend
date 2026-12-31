@@ -1,4 +1,4 @@
-package com.schoolportal.admission.entity;
+package com.schoolportal.studentSection.admission.entity;
 
 import lombok.Data;
 import org.springframework.data.annotation.Id;

@@ -1,7 +1,7 @@
 
 package com.schoolportal.studentSection.CheckInOut.Service;
 
-import com.schoolportal.studentSection.CheckInOut.CheckInOut;
+import com.schoolportal.studentSection.CheckInOut.Entity.CheckInOut;
 import java.util.List;
 
 public interface CheckInOutService {

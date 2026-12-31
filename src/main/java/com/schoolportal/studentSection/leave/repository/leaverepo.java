@@ -5,7 +5,7 @@ import java.util.List;
 import org.springframework.data.mongodb.repository.MongoRepository;
 
 import com.schoolportal.studentSection.leave.leave;
-import com.schoolportal.studentSection.CheckInOut.UserRole;
+import com.schoolportal.studentSection.CheckInOut.Entity.UserRole;
 
     public interface leaverepo extends MongoRepository<leave, String> {
 

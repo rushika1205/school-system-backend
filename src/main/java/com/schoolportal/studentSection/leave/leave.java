@@ -7,7 +7,7 @@ import java.util.List;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
-import com.schoolportal.studentSection.CheckInOut.UserRole;
+import com.schoolportal.studentSection.CheckInOut.Entity.UserRole;
 
 @Document(collection = "leaves")
 public class leave {
