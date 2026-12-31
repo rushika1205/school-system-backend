@@ -1,20 +1,25 @@
-package com.schoolportal.admission.service;
+package com.schoolportal.studentSection.admission.service;
 
-import com.schoolportal.admission.dto.StudentAdmissionRequest;
-import com.schoolportal.admission.dto.StudentAdmissionResponse;
-import com.schoolportal.admission.entity.AdmissionStatus;
-import com.schoolportal.admission.entity.StudentAdmission;
-import com.schoolportal.admission.exception.InvalidAdmissionException;
-import com.schoolportal.admission.exception.ResourceNotFoundException;
-import com.schoolportal.admission.repository.StudentAdmissionRepository;
+
+import com.schoolportal.studentSection.admission.dto.StudentAdmissionRequest;
+import com.schoolportal.studentSection.admission.dto.StudentAdmissionResponse;
+import com.schoolportal.studentSection.admission.entity.AdmissionStatus;
+import com.schoolportal.studentSection.admission.entity.StudentAdmission;
+import com.schoolportal.studentSection.admission.exception.InvalidAdmissionException;
+import com.schoolportal.studentSection.admission.exception.ResourceNotFoundException;
+import com.schoolportal.studentSection.admission.repository.StudentAdmissionRepository;
 import com.schoolportal.studentSection.fee.Fee;
 import com.schoolportal.studentSection.fee.FeeRepository;
 import com.schoolportal.studentSection.fee.FeeStructure;
 import com.schoolportal.studentSection.fee.FeeStructureRepository;
+
+
+
 import com.schoolportal.studentSection.student.Student;
 import com.schoolportal.studentSection.student.StudentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import com.schoolportal.studentSection.admission.service.*;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -22,7 +27,7 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
-public class StudentAdmissionServiceImpl implements StudentAdmissionService {
+public class StudentAdmissionServiceImpl  implements StudentAdmissionService {
 
     private final StudentAdmissionRepository repository;
     private final StudentRepository studentRepository;
@@ -51,7 +56,7 @@ public class StudentAdmissionServiceImpl implements StudentAdmissionService {
 
         StudentAdmission saved = repository.save(student);
 
-        Student studentRecord = new Student();
+      Student studentRecord = new Student();
         studentRecord.setName(request.getStudentName());
         studentRecord.setClassName(String.valueOf(request.getStandard()));
         studentRecord.setEmail(request.getEmail());
@@ -164,3 +169,4 @@ public class StudentAdmissionServiceImpl implements StudentAdmissionService {
         return res;
     }
 }
+

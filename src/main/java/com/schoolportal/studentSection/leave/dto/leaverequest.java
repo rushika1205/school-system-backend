@@ -1,7 +1,7 @@
 package com.schoolportal.studentSection.leave.dto;
 
 import java.time.LocalDate;
-import com.schoolportal.studentSection.CheckInOut.UserRole;
+import com.schoolportal.studentSection.CheckInOut.Entity.UserRole;
 
 public class leaverequest {
 

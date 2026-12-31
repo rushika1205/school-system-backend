@@ -1,4 +1,4 @@
-package com.schoolportal.admission.entity;
+package com.schoolportal.studentSection.admission.entity;
 
 public enum AdmissionStatus {
     PENDING,

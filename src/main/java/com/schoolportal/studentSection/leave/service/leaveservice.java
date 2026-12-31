@@ -7,7 +7,7 @@ import org.springframework.stereotype.Service;
 import com.schoolportal.studentSection.leave.leave;
 import com.schoolportal.studentSection.leave.dto.leaverequest;
 import com.schoolportal.studentSection.leave.repository.leaverepo;
-import com.schoolportal.studentSection.CheckInOut.UserRole;
+import com.schoolportal.studentSection.CheckInOut.Entity.UserRole;
 
 @Service
 public class leaveservice {

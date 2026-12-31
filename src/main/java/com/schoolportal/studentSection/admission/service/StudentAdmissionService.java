@@ -1,8 +1,8 @@
-package com.schoolportal.admission.service;
+package com.schoolportal.studentSection.admission.service;
 
-import com.schoolportal.admission.dto.StudentAdmissionRequest;
-import com.schoolportal.admission.dto.StudentAdmissionResponse;
-import com.schoolportal.admission.entity.AdmissionStatus;
+import com.schoolportal.studentSection.admission.dto.StudentAdmissionRequest;
+import com.schoolportal.studentSection.admission.dto.StudentAdmissionResponse;
+import com.schoolportal.studentSection.admission.entity.AdmissionStatus;
 
 import java.util.List;
 

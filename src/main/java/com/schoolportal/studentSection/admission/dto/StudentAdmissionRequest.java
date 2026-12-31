@@ -1,4 +1,4 @@
-package com.schoolportal.admission.dto;
+package com.schoolportal.studentSection.admission.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Max;

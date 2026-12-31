@@ -1,6 +1,7 @@
-package com.schoolportal.admission.repository;
+package com.schoolportal.studentSection.admission.repository;
 
-import com.schoolportal.admission.entity.StudentAdmission;
+
+import com.schoolportal.studentSection.admission.entity.StudentAdmission;
 import org.springframework.data.mongodb.repository.MongoRepository;
 import org.springframework.stereotype.Repository;
 

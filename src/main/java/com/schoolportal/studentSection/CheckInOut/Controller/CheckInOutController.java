@@ -6,12 +6,12 @@ import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import com.schoolportal.studentSection.CheckInOut.CheckInOut;
+import com.schoolportal.studentSection.CheckInOut.Entity.CheckInOut;
 import com.schoolportal.studentSection.CheckInOut.DTO.CheckInOutRequest;
 import com.schoolportal.studentSection.CheckInOut.Service.CheckInOutService;
 
 @RestController
-@RequestMapping("/api/attendance")
+@RequestMapping("/api/clockinout")
 public class CheckInOutController {
 
     private final CheckInOutService service;
