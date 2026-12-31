@@ -7,9 +7,15 @@ import com.schoolportal.studentSection.attendance.dto.AttendanceResponseDto;
 import com.schoolportal.studentSection.attendance.dto.ClockInOutRequestDto;
 
 public interface AttendanceService {
+
     AttendanceResponseDto markAttendance(AttendanceRequestDto request);
+
     AttendanceResponseDto clockIn(ClockInOutRequestDto request);
+
     AttendanceResponseDto clockOut(ClockInOutRequestDto request);
+
     List<AttendanceResponseDto> getByStudent(String studentId);
-    List<AttendanceResponseDto> getByRoleAndPerson(String role, String personId);
+
+    List<AttendanceResponseDto> getByRoleAndPerson(
+            String role, String personId);
 }

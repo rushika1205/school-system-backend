@@ -1039,7 +1039,6 @@ public class AuthService {
                 admin.getId()
         );
     }
-
     public String approveUser(String id) {
 
         System.out.println("APPROVAL STARTED");
@@ -1049,22 +1048,31 @@ public class AuthService {
             throw new IllegalArgumentException("User ID is required");
         }
 
-        System.out.println("Checking Student collection");
 
+        System.out.println("Checking Student collection");
         Optional<Registration> student = registerRepository.findById(id);
 
         if (student.isPresent()) {
             System.out.println("Student found");
-            // Keep your existing student approval logic here.
+            Registration user = student.get();
+
+            if ("ACTIVE".equals(user.getAccountStatus())) {
+                throw new RuntimeException("Student is already approved");
+            }
+
+            user.setAccountStatus("ACTIVE");
+            registerRepository.save(user);
+
+            System.out.println("Student approved successfully");
+            return "STUDENT";
         }
 
-        System.out.println("Checking Teacher collection");
 
+        System.out.println("Checking Teacher collection");
         Optional<Teacher> teacher = teacherRepository.findById(id);
 
         if (teacher.isPresent()) {
             System.out.println("Teacher found");
-
             Teacher user = teacher.get();
 
             System.out.println("Email verified: " + user.isEmailVerified());
@@ -1081,17 +1089,35 @@ public class AuthService {
                 throw new RuntimeException("Teacher is already approved");
 
             user.setAccountStatus("ACTIVE");
-
             teacherRepository.save(user);
 
             System.out.println("Teacher approved successfully");
-
             return "TEACHER";
         }
 
-        System.out.println("Checking NonTeaching collection");
 
-        // Keep your existing NonTeaching and HOD logic here.
+        System.out.println("Checking NonTeaching collection");
+        Optional<NonTeaching> nonTeaching = nonTeachingRepository.findById(id);
+
+        if (nonTeaching.isPresent()) {
+            System.out.println("NonTeaching staff found");
+            NonTeaching user = nonTeaching.get();
+
+            if (user.isDeleted())
+                throw new RuntimeException("NonTeaching staff is deleted");
+
+            if (!user.isEmailVerified())
+                throw new RuntimeException("NonTeaching email is not verified");
+
+            if ("ACTIVE".equals(user.getAccountStatus()))
+                throw new RuntimeException("NonTeaching staff is already approved");
+
+            user.setAccountStatus("ACTIVE");
+            nonTeachingRepository.save(user);
+
+            System.out.println("NonTeaching staff approved successfully");
+            return "NON_TEACHING";
+        }
 
         throw new RuntimeException("User not found with ID: " + id);
     }

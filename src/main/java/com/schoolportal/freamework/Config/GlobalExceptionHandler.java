@@ -1,6 +1,7 @@
 
-package com.schoolportal.User.Exception;
+package com.schoolportal.freamework.Config;
 
+import com.schoolportal.User.Exception.EmailNotVerifiedException;
 import com.schoolportal.studentSection.admission.exception.InvalidAdmissionException;
 
 import org.springframework.http.HttpStatus;
@@ -23,7 +24,7 @@ import java.util.NoSuchElementException;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    // Common response builder
+
     private ResponseEntity<Map<String, Object>> buildResponse(
             HttpStatus status,
             String error,
@@ -44,11 +45,9 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(status).body(response);
     }
 
-    // ==========================================
-    // 404 - RESOURCE NOT FOUND
-    // ==========================================
 
-    // User / Admission ResourceNotFoundException
+
+
     @ExceptionHandler({
             com.schoolportal.studentSection.admission.exception.ResourceNotFoundException.class,
             com.schoolportal.schoolportal_teacher.exception.ResourceNotFoundException.class,
@@ -89,11 +88,8 @@ public class GlobalExceptionHandler {
         );
     }
 
-    // ==========================================
-    // 400 - BAD REQUEST
-    // ==========================================
 
-    // Admission exception
+
     @ExceptionHandler(InvalidAdmissionException.class)
     public ResponseEntity<Map<String, Object>> handleInvalidAdmission(
             InvalidAdmissionException ex) {

@@ -34,7 +34,7 @@ public class JwtFilterAuthentication extends OncePerRequestFilter {
 
         String path = request.getServletPath();
 
-        // Skip Swagger endpoints
+
         if (path.startsWith("/swagger-ui/")
                 || path.startsWith("/v3/api-docs")
                 || path.equals("/swagger-ui.html")) {
@@ -43,7 +43,7 @@ public class JwtFilterAuthentication extends OncePerRequestFilter {
             return;
         }
 
-        // Skip public authentication endpoints
+
         if (path.equals("/api/auth/login")
                 || path.equals("/api/auth/register")
                 || path.equals("/api/auth/send-otp")
@@ -58,7 +58,6 @@ public class JwtFilterAuthentication extends OncePerRequestFilter {
 
         String authHeader = request.getHeader("Authorization");
 
-        // Continue if no Bearer token is provided
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             filterChain.doFilter(request, response);
             return;
@@ -71,7 +70,6 @@ public class JwtFilterAuthentication extends OncePerRequestFilter {
             String email = jwtService.extractUsername(token);
             String role = jwtService.extractRole(token);
 
-            // Validate JWT claims
             if (email == null || email.isBlank()
                     || role == null || role.isBlank()) {
 
@@ -84,7 +82,6 @@ public class JwtFilterAuthentication extends OncePerRequestFilter {
                 return;
             }
 
-            // Validate token
             if (!jwtService.isTokenValid(token, email)) {
 
                 SecurityContextHolder.clearContext();
@@ -96,10 +93,8 @@ public class JwtFilterAuthentication extends OncePerRequestFilter {
                 return;
             }
 
-            // Set authentication if not already authenticated
             if (SecurityContextHolder.getContext().getAuthentication() == null) {
 
-                // Ensure authority has ROLE_ prefix exactly once
                 String authority = role.startsWith("ROLE_")
                         ? role
                         : "ROLE_" + role;
@@ -121,7 +116,7 @@ public class JwtFilterAuthentication extends OncePerRequestFilter {
                 SecurityContextHolder.getContext()
                         .setAuthentication(authentication);
 
-                // Debug logs
+
                 System.out.println("========== JWT AUTHENTICATION ==========");
                 System.out.println("Email: " + email);
                 System.out.println("JWT Role: " + role);
