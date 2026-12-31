@@ -1,4 +1,4 @@
-package com.School.schoolportal_teacher.entity;
+package com.schoolportal.schoolportal_teacher.entity;
 public enum Permission {
     //TECHING ROLES
     MANAGE_SUBJECTS,

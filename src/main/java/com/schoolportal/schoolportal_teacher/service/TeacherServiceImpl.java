@@ -1,14 +1,14 @@
-package com.School.schoolportal_teacher.service;
+package com.schoolportal.schoolportal_teacher.service;
 
-import com.School.schoolportal_teacher.dto.TeacherRequestDto;
-import com.School.schoolportal_teacher.dto.StaffRequestDto;
-import com.School.schoolportal_teacher.dto.TeacherProfilePatchDto;
-import com.School.schoolportal_teacher.dto.TeacherResponseDto;
-import com.School.schoolportal_teacher.entity.Teacher;
-import com.School.schoolportal_teacher.entity.TeacherRole;
-import com.School.schoolportal_teacher.exception.DuplicateResourceException;
-import com.School.schoolportal_teacher.exception.ResourceNotFoundException;
-import com.School.schoolportal_teacher.repository.TeacherRepository;
+import com.schoolportal.schoolportal_teacher.dto.TeacherProfilePatchDto;
+import com.schoolportal.schoolportal_teacher.dto.StaffRequestDto;
+import com.schoolportal.schoolportal_teacher.dto.TeacherResponseDto;
+import com.schoolportal.schoolportal_teacher.entity.Teacher;
+import com.schoolportal.schoolportal_teacher.entity.TeacherRole;
+import com.schoolportal.schoolportal_teacher.exception.DuplicateResourceException;
+import com.schoolportal.schoolportal_teacher.exception.ResourceNotFoundException;
+import com.schoolportal.schoolportal_teacher.repository.SchoolTeacherRepository;
+import com.schoolportal.schoolportal_teacher.dto.TeacherRequestDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -18,7 +18,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class TeacherServiceImpl implements TeacherService {
 
-    private final TeacherRepository teacherRepository;
+    private final SchoolTeacherRepository teacherRepository;
     private final RolePermissionService rolePermissionService;
 
     @Override
@@ -175,7 +175,7 @@ public class TeacherServiceImpl implements TeacherService {
         }
 
     private void mapRequestToEntity(TeacherRequestDto request, Teacher teacher) {
-        teacher.setName(request.name());
+        teacher.setName(request.fullname());
         teacher.setEmail(request.email());
         teacher.setPhone(request.phone());
         teacher.setRole(request.role());

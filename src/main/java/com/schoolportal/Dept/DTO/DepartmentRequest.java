@@ -1,5 +1,5 @@
 
-package com.school.schoolportal_Department.Dept.DTO;
+package com.schoolportal.Dept.DTO;
 
 public class DepartmentRequest {
 

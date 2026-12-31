@@ -1,4 +1,4 @@
-package com.School.schoolportal_teacher.exception;
+package com.schoolportal.schoolportal_teacher.exception;
 
 public class ResourceNotFoundException extends RuntimeException {
     public ResourceNotFoundException(String message) {

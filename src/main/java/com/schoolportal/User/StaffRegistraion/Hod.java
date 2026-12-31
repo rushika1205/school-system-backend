@@ -30,6 +30,7 @@ public class Hod {
     private boolean deleted = false;
     private LocalDate joiningDate;
 
+
     public LocalDate getJoiningDate() {
         return joiningDate;
     }

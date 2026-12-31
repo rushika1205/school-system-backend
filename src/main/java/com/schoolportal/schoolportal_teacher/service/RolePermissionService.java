@@ -1,7 +1,7 @@
-package com.School.schoolportal_teacher.service;
+package com.schoolportal.schoolportal_teacher.service;
 
-import com.School.schoolportal_teacher.entity.Permission;
-import com.School.schoolportal_teacher.entity.TeacherRole;
+import com.schoolportal.schoolportal_teacher.entity.Permission;
+import com.schoolportal.schoolportal_teacher.entity.TeacherRole;
 import org.springframework.stereotype.Service;
 
 import java.util.EnumMap;

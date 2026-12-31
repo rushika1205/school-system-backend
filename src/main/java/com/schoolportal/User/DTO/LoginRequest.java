@@ -1,5 +1,7 @@
-
 package com.schoolportal.User.DTO;
+
+
+import org.springframework.security.core.userdetails.User;
 
 public class LoginRequest {
 

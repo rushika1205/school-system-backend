@@ -1,11 +1,12 @@
 
-package com.school.schoolportal_Department.Dept.Service;
+package com.schoolportal.Dept.Service;
 
-import com.school.schoolportal_Department.Dept.DTO.DepartmentRequest;
-import com.school.schoolportal_Department.Dept.DTO.DepartmentUpdateRequest;
-import com.school.schoolportal_Department.Dept.Department.Department;
-import com.school.schoolportal_Department.Dept.Department.DepartmentRepository;
+import com.schoolportal.Dept.DTO.DepartmentRequest;
+import com.schoolportal.Dept.DTO.DepartmentUpdateRequest;
+import com.schoolportal.Dept.Department.Department;
+import com.schoolportal.Dept.Department.DepartmentRepository;
 
+import com.schoolportal.Dept.DTO.DepartmentRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;

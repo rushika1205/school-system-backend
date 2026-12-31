@@ -1,10 +1,10 @@
 
-package com.school.schoolportal_Department.Dept.Controller;
+package com.schoolportal.Dept.Controller;
 
-import com.school.schoolportal_Department.Dept.DTO.DepartmentRequest;
-import com.school.schoolportal_Department.Dept.DTO.DepartmentUpdateRequest;
-import com.school.schoolportal_Department.Dept.Department.Department;
-import com.school.schoolportal_Department.Dept.Service.DepartmentService;
+import com.schoolportal.Dept.DTO.DepartmentRequest;
+import com.schoolportal.Dept.DTO.DepartmentUpdateRequest;
+import com.schoolportal.Dept.Department.Department;
+import com.schoolportal.Dept.Service.DepartmentService;
 
 import org.springframework.web.bind.annotation.*;
 

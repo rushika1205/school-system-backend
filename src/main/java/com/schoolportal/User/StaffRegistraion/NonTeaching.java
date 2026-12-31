@@ -24,7 +24,7 @@ public class NonTeaching {
     private LocalDate birthDate;
     private boolean deleted = false;
     private LocalDate joiningDate;
-
+    private String accountStatus = "PENDING";
     public LocalDate getJoiningDate() {
         return joiningDate;
     }
@@ -54,7 +54,7 @@ public class NonTeaching {
     }
 
     private boolean emailVerified;
-    private String accountStatus = "ACTIVE";
+
     private String role = "ROLE_NONTEACHING";
 
     public NonTeaching() {}
