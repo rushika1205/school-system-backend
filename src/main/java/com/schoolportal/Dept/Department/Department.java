@@ -1,5 +1,5 @@
 
-package com.school.schoolportal_Department.Dept.Department;
+package com.schoolportal.Dept.Department;
 
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;

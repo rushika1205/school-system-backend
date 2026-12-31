@@ -1,6 +1,6 @@
-package com.School.schoolportal_teacher.dto;
+package com.schoolportal.schoolportal_teacher.dto;
 
-import com.School.schoolportal_teacher.entity.TeacherRole;
+import com.schoolportal.schoolportal_teacher.entity.TeacherRole;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Pattern;

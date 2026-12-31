@@ -1,5 +1,6 @@
-package com.school.schoolportal_Department.Dept.Exception;
+package com.schoolportal.Dept.Exception;
 
+import com.schoolportal.schoolportal_teacher.exception.ResourceNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -9,12 +10,12 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
-@RestControllerAdvice
-public class GlobalExceptionHandler {
+@RestControllerAdvice(basePackages = "com.schoolportal.Dept")
+public class DepartmentGlobalExceptionHandler {
 
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<Map<String, Object>> handleNotFound(
-            ResourceNotFoundException ex) {
+            com.schoolportal.Dept.Exception.ResourceNotFoundException ex) {
 
         Map<String, Object> error = new HashMap<>();
 

@@ -11,5 +11,6 @@ public interface RegisterRepository
 
     Optional<Registration> findByEmail(String email);
 
+    List<Registration> findByAccountStatus(String accountStatus);
     List<Registration> findByRole(String role);
 }

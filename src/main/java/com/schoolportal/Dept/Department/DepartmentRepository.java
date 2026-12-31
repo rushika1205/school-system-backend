@@ -1,6 +1,7 @@
 
-package com.school.schoolportal_Department.Dept.Department;
+package com.schoolportal.Dept.Department;
 
+import com.schoolportal.Dept.Department.Department;
 import org.springframework.data.mongodb.repository.MongoRepository;
 
 import java.util.Optional;

@@ -1,4 +1,4 @@
-package com.School.schoolportal_teacher.exception;
+package com.schoolportal.schoolportal_teacher.exception;
 
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -12,8 +12,10 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
-@RestControllerAdvice
-public class GlobalExceptionHandler {
+@RestControllerAdvice(
+        basePackages = "com.schoolportal.schoolportal_teacher"
+)
+public class TeacherGlobalExceptionHandler {
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleResourceNotFound(ResourceNotFoundException ex) {
         return new ResponseEntity<>(

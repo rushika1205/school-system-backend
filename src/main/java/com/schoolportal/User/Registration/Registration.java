@@ -25,6 +25,15 @@ public class Registration {
     private String address;
     private String parentNo;
     private boolean deleted = false;
+    private String accountStatus = "PENDING";
+
+    public String getAccountStatus() {
+        return accountStatus;
+    }
+
+    public void setAccountStatus(String accountStatus) {
+        this.accountStatus = accountStatus;
+    }
 
     public boolean isDeleted() {
         return deleted;

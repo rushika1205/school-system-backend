@@ -1,14 +1,14 @@
-package com.School.schoolportal_teacher.controller;
+package com.schoolportal.schoolportal_teacher.controller;
 
-import com.School.schoolportal_teacher.dto.RolePermissionDto;
-import com.School.schoolportal_teacher.dto.StaffRequestDto;
-import com.School.schoolportal_teacher.dto.TeacherProfilePatchDto;
-import com.School.schoolportal_teacher.dto.TeacherRequestDto;
-import com.School.schoolportal_teacher.dto.TeacherResponseDto;
-import com.School.schoolportal_teacher.entity.Permission;
-import com.School.schoolportal_teacher.entity.TeacherRole;
-import com.School.schoolportal_teacher.service.RolePermissionService;
-import com.School.schoolportal_teacher.service.TeacherService;
+import com.schoolportal.schoolportal_teacher.dto.RolePermissionDto;
+import com.schoolportal.schoolportal_teacher.dto.StaffRequestDto;
+import com.schoolportal.schoolportal_teacher.dto.TeacherProfilePatchDto;
+import com.schoolportal.schoolportal_teacher.dto.TeacherRequestDto;
+import com.schoolportal.schoolportal_teacher.dto.TeacherResponseDto;
+import com.schoolportal.schoolportal_teacher.entity.Permission;
+import com.schoolportal.schoolportal_teacher.entity.TeacherRole;
+import com.schoolportal.schoolportal_teacher.service.RolePermissionService;
+import com.schoolportal.schoolportal_teacher.service.TeacherService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

@@ -7,7 +7,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
 public class Admin {
 
     @Id
-    private String adminId;
+    private String Id;
 
     public String getConfirmPassword() {
         return confirmPassword;
@@ -41,18 +41,18 @@ public class Admin {
     }
 
     private boolean emailVerified;
-    private String accountStatus;
+
     private boolean deleted = false;
 
     public Admin() {
     }
 
-    public String getAdminId() {
-        return adminId;
+    public String getId() {
+        return Id;
     }
 
-    public void setAdminId(String adminId) {
-        this.adminId = adminId;
+    public void setId(String Id) {
+        this.Id = Id;
     }
 
     public String getAdminName() {
@@ -95,11 +95,5 @@ public class Admin {
         this.emailVerified = emailVerified;
     }
 
-    public String getAccountStatus() {
-        return accountStatus;
-    }
 
-    public void setAccountStatus(String accountStatus) {
-        this.accountStatus = accountStatus;
-    }
 }

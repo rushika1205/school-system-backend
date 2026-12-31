@@ -1,6 +1,6 @@
-package com.School.schoolportal_teacher.dto;
+package com.schoolportal.schoolportal_teacher.dto;
 
-import com.School.schoolportal_teacher.entity.TeacherRole;
+import com.schoolportal.schoolportal_teacher.entity.TeacherRole;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -8,7 +8,7 @@ import jakarta.validation.constraints.NotNull;
 
 public record TeacherRequestDto (
     @NotBlank(message="full name fill it required")
-    String name,
+    String fullname,
 
     @NotBlank(message="Email is required ,fill it")
     @Email(message="Invalid email format")
