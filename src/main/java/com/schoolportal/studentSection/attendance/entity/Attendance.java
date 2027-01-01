@@ -12,8 +12,8 @@ public class Attendance {
     @Id
     private String id;
 
-    private String studentId;
-    private String personId;
+    private String Id;
+
     private String role;
     private String email;
     private LocalDate date;
@@ -30,22 +30,6 @@ public class Attendance {
 
     public void setId(String id) {
         this.id = id;
-    }
-
-    public String getStudentId() {
-        return studentId;
-    }
-
-    public void setStudentId(String studentId) {
-        this.studentId = studentId;
-    }
-
-    public String getPersonId() {
-        return personId;
-    }
-
-    public void setPersonId(String personId) {
-        this.personId = personId;
     }
 
     public String getRole() {

@@ -17,5 +17,5 @@ public interface AttendanceService {
     List<AttendanceResponseDto> getByStudent(String studentId);
 
     List<AttendanceResponseDto> getByRoleAndPerson(
-            String role, String personId);
+            String role, String Id);
 }

@@ -1,5 +1,6 @@
 package com.schoolportal.freamework.Config;
 
+import com.schoolportal.User.Exception.EmailAlreadyExistsException;
 import com.schoolportal.User.Exception.EmailNotVerifiedException;
 import com.schoolportal.studentSection.admission.exception.InvalidAdmissionException;
 
@@ -88,7 +89,18 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(EmailAlreadyExistsException.class)
+    public ResponseEntity<Map<String, String>> handleEmailAlreadyExists(
+            EmailAlreadyExistsException ex) {
 
+        Map<String, String> response = new HashMap<>();
+
+        response.put("message", ex.getMessage());
+
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(response);
+    }
 
     @ExceptionHandler(InvalidAdmissionException.class)
     public ResponseEntity<Map<String, Object>> handleInvalidAdmission(
@@ -102,7 +114,6 @@ public class GlobalExceptionHandler {
         );
     }
 
-    // Illegal argument
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, Object>> handleIllegalArgument(
             IllegalArgumentException ex) {
@@ -115,7 +126,6 @@ public class GlobalExceptionHandler {
         );
     }
 
-    // Validation errors
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, Object>> handleValidation(
             MethodArgumentNotValidException ex) {
@@ -139,7 +149,7 @@ public class GlobalExceptionHandler {
         );
     }
 
-    // Invalid parameter type
+
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<Map<String, Object>> handleTypeMismatch(
             MethodArgumentTypeMismatchException ex) {
@@ -155,9 +165,7 @@ public class GlobalExceptionHandler {
         );
     }
 
-    // ==========================================
-    // 403 - FORBIDDEN
-    // ==========================================
+
 
     @ExceptionHandler(EmailNotVerifiedException.class)
     public ResponseEntity<Map<String, Object>> handleEmailNotVerified(
@@ -171,9 +179,7 @@ public class GlobalExceptionHandler {
         );
     }
 
-    // ==========================================
-    // 405 - METHOD NOT ALLOWED
-    // ==========================================
+
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<Map<String, Object>> handleMethodNotAllowed(
@@ -187,9 +193,7 @@ public class GlobalExceptionHandler {
         );
     }
 
-    // ==========================================
-    // 409 - DUPLICATE RESOURCE
-    // ==========================================
+
 
     @ExceptionHandler(
             com.schoolportal.schoolportal_teacher.exception.DuplicateResourceException.class
@@ -205,9 +209,7 @@ public class GlobalExceptionHandler {
         );
     }
 
-    // ==========================================
-    // RESPONSE STATUS EXCEPTION
-    // ==========================================
+
 
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<Map<String, Object>> handleResponseStatus(
@@ -239,9 +241,7 @@ public class GlobalExceptionHandler {
         );
     }
 
-    // ==========================================
-    // 500 - INTERNAL SERVER ERROR
-    // ==========================================
+
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleGeneralException(

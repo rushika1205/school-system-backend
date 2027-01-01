@@ -14,6 +14,7 @@ import com.schoolportal.User.Registration.Registration;
 import com.schoolportal.User.StaffRegistraion.*;
 import com.schoolportal.User.Enum.Role;
 
+import org.springframework.beans.BeanUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -992,6 +993,64 @@ public class AuthService {
                 "Invalid email or password");
     }
 
+    public UserResponseDto getUserById(String id) {
+
+        // 1. Check Student / Registration collection
+        Optional<Registration> student =
+                registerRepository.findById(id);
+
+        if (student.isPresent()) {
+            return mapUser(student.get(), id, "STUDENT");
+        }
+
+        // 2. Check Teacher collection
+        Optional<Teacher> teacher =
+                teacherRepository.findById(id);
+
+        if (teacher.isPresent()) {
+            return mapUser(teacher.get(), id, "TEACHER");
+        }
+
+        // 3. Check Admin collection
+        Optional<Admin> admin =
+                adminRepository.findById(id);
+
+        if (admin.isPresent()) {
+            return mapUser(admin.get(), id, "ADMIN");
+        }
+
+        // 4. Check HOD collection
+        Optional<Hod> hod =
+                hodRepository.findById(id);
+
+        if (hod.isPresent()) {
+            return mapUser(hod.get(), id, "HOD");
+        }
+
+        // 5. Check NonTeaching collection
+        Optional<NonTeaching> nonTeaching =
+                nonTeachingRepository.findById(id);
+
+        if (nonTeaching.isPresent()) {
+            return mapUser(nonTeaching.get(), id, "NONTEACHING");
+        }
+
+        throw new RuntimeException("User not found with ID: " + id);
+    }
+    private UserResponseDto mapUser(
+            Object entity,
+            String id,
+            String role) {
+
+        UserResponseDto dto = new UserResponseDto();
+
+        BeanUtils.copyProperties(entity, dto);
+
+        dto.setId(id);
+        dto.setRole(role);
+
+        return dto;
+    }
 
 
     private Map<String, String> loginResponse(
@@ -1355,46 +1414,6 @@ public class AuthService {
                 .forEach(users::add);
 
         return users;
-    }
-
-    public Object getUserById(String id) {
-
-        Optional<Registration> student =
-                registerRepository.findById(id);
-
-        if (student.isPresent() && !student.get().isDeleted()) {
-            return student.get();
-        }
-
-        Optional<Teacher> teacher =
-                teacherRepository.findById(id);
-
-        if (teacher.isPresent() && !teacher.get().isDeleted()) {
-            return teacher.get();
-        }
-
-        Optional<NonTeaching> nonTeaching =
-                nonTeachingRepository.findById(id);
-
-        if (nonTeaching.isPresent() && !nonTeaching.get().isDeleted()) {
-            return nonTeaching.get();
-        }
-
-        Optional<Hod> hod = hodRepository.findById(id);
-
-        if (hod.isPresent() && !hod.get().isDeleted()) {
-            return hod.get();
-        }
-
-        Optional<Admin> admin = adminRepository.findById(id);
-
-        if (admin.isPresent() && !admin.get().isDeleted()) {
-            return admin.get();
-        }
-
-        throw new ResponseStatusException(
-                HttpStatus.NOT_FOUND,
-                "User not found");
     }
 
     public List<Object> getUsersByRole(Role role) {
