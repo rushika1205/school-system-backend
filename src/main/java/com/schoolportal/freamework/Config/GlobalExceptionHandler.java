@@ -1,9 +1,9 @@
-
 package com.schoolportal.freamework.Config;
 
 import com.schoolportal.User.Exception.EmailNotVerifiedException;
 import com.schoolportal.studentSection.admission.exception.InvalidAdmissionException;
 
+import com.schoolportal.studentSection.student.exception.StudentNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;

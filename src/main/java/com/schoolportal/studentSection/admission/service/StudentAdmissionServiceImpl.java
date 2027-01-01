@@ -15,11 +15,10 @@ import com.schoolportal.studentSection.fee.FeeStructureRepository;
 
 
 
-import com.schoolportal.studentSection.student.Student;
-import com.schoolportal.studentSection.student.StudentRepository;
+import com.schoolportal.studentSection.student.entity.Student;
+import com.schoolportal.studentSection.student.repository.StudentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import com.schoolportal.studentSection.admission.service.*;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
