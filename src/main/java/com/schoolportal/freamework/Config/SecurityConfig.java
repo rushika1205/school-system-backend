@@ -223,14 +223,26 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/students/**")
                         .hasAnyRole("ADMIN", "HOD", "TEACHER", "STUDENT")
 
-                        // Fees
-                        .requestMatchers(HttpMethod.POST, "/api/fees")
-                        .hasAnyRole("ADMIN", "HOD")
 
-                        .requestMatchers(HttpMethod.GET, "/api/fees/**")
-                        .hasAnyRole("ADMIN", "HOD", "TEACHER", "STUDENT")
 
-                        // Exams
+
+                                .requestMatchers(HttpMethod.POST, "/api/fees/structure")
+                                .hasAnyRole("ADMIN", "HOD")
+
+                                .requestMatchers(HttpMethod.PUT, "/api/fees/structure/**")
+                                .hasAnyRole("ADMIN", "HOD")
+
+                                .requestMatchers(HttpMethod.GET, "/api/fees/structure/**")
+                                .hasAnyRole("ADMIN", "HOD", "TEACHER", "STUDENT")
+
+                                .requestMatchers(HttpMethod.POST, "/api/fees")
+                                .hasAnyRole("ADMIN", "HOD")
+
+                                .requestMatchers(HttpMethod.GET, "/api/fees/**")
+                                .hasAnyRole("ADMIN", "HOD", "TEACHER", "STUDENT")
+
+
+
                         .requestMatchers(HttpMethod.POST, "/api/exams")
                         .hasAnyRole("ADMIN", "HOD")
 
