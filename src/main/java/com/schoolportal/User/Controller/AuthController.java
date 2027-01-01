@@ -26,7 +26,7 @@ public class AuthController {
         this.authService = authService;
     }
 
-
+    // SEND REGISTRATION OTP
     @PostMapping("/send-otp")
     public ResponseEntity<Map<String, String>> sendOtp(
             @RequestParam String email) {
@@ -36,7 +36,7 @@ public class AuthController {
         );
     }
 
-
+    // VERIFY REGISTRATION OTP
     @PostMapping("/verify-otp")
     public ResponseEntity<Map<String, String>> verifyOtp(
             @RequestBody OtpRequest request) {
@@ -46,7 +46,7 @@ public class AuthController {
         );
     }
 
-
+    // REGISTER
     @PostMapping("/register")
     public ResponseEntity<Map<String, String>> register(
             @RequestBody CommonRegistrationRequest request) {
@@ -56,7 +56,7 @@ public class AuthController {
         );
     }
 
-
+    // LOGIN
     @PostMapping("/login")
     public ResponseEntity<Map<String, String>> login(
             @Valid @RequestBody LoginRequest request) {
@@ -66,6 +66,7 @@ public class AuthController {
         );
     }
 
+    // APPROVE USER
     @PutMapping("/approve/{id}")
     public ResponseEntity<Map<String, String>> approveUser(
             @PathVariable String id) {
@@ -81,6 +82,7 @@ public class AuthController {
         );
     }
 
+    // FORGOT PASSWORD
     @PostMapping("/forgot-password")
     public ResponseEntity<Map<String, String>> forgotPassword(
             @RequestParam String email) {
@@ -90,6 +92,7 @@ public class AuthController {
         );
     }
 
+    // VERIFY RESET OTP
     @PostMapping("/verify-reset-otp")
     public ResponseEntity<Map<String, String>> verifyResetOtp(
             @RequestBody OtpRequest request) {
@@ -99,6 +102,7 @@ public class AuthController {
         );
     }
 
+    // RESET PASSWORD
     @PutMapping("/reset-password")
     public ResponseEntity<Map<String, String>> resetPassword(
             @Valid @RequestBody PassWordReset request) {
@@ -111,7 +115,7 @@ public class AuthController {
         );
     }
 
-
+    // UPDATE USER
     @PutMapping("/update-user/{id}")
     public ResponseEntity<Map<String, String>> updateUser(
             @PathVariable String id,
@@ -122,7 +126,7 @@ public class AuthController {
         );
     }
 
-
+    // PENDING USERS
     @GetMapping("/pending-users")
     public ResponseEntity<List<PendingUserResponse>> getPendingUsers() {
 
@@ -131,6 +135,7 @@ public class AuthController {
         );
     }
 
+    // APPROVED USERS
     @GetMapping("/approved-users")
     public ResponseEntity<List<PendingUserResponse>> getApprovedUsers() {
 
@@ -138,6 +143,8 @@ public class AuthController {
                 authService.getApprovedUsers()
         );
     }
+
+    // ADMIN LOGIN
     @PostMapping("/admin-login")
     public ResponseEntity<Map<String, String>> adminLogin(
             @RequestBody LoginRequest request) {
@@ -147,6 +154,7 @@ public class AuthController {
         );
     }
 
+    // UPDATE ADMIN
     @PutMapping("/update-admin/{id}")
     public ResponseEntity<Map<String, String>> updateAdmin(
             @PathVariable String id,
@@ -157,7 +165,7 @@ public class AuthController {
         );
     }
 
-
+    // UPDATE TEACHER
     @PutMapping("/update-teacher/{id}")
     public ResponseEntity<Map<String, String>> updateTeacher(
             @PathVariable String id,
@@ -168,8 +176,9 @@ public class AuthController {
         );
     }
 
-
+    // GET ALL USERS - ADMIN ONLY
     @GetMapping("/users")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     public ResponseEntity<List<Object>> getAllUsers() {
 
         return ResponseEntity.ok(
@@ -177,8 +186,9 @@ public class AuthController {
         );
     }
 
+    // GET USER BY MONGODB ID
     @GetMapping("/users/{id}")
-    public ResponseEntity<Object> getUserById(
+    public ResponseEntity<UserResponseDto> getUserById(
             @PathVariable String id) {
 
         return ResponseEntity.ok(
@@ -186,8 +196,9 @@ public class AuthController {
         );
     }
 
-
+    // GET USERS BY ROLE - ADMIN ONLY
     @GetMapping("/role/{role}")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     public ResponseEntity<List<Object>> getUsersByRole(
             @PathVariable String role) {
 
@@ -208,7 +219,7 @@ public class AuthController {
         );
     }
 
-
+    // DELETE USER - ADMIN ONLY
     @DeleteMapping("/users/{id}")
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     public ResponseEntity<Map<String, String>> deleteUser(

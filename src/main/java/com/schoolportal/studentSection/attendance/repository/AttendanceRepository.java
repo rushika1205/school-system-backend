@@ -1,3 +1,4 @@
+
 package com.schoolportal.studentSection.attendance.repository;
 
 import java.time.LocalDate;
@@ -5,20 +6,26 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.mongodb.repository.MongoRepository;
+import org.springframework.stereotype.Repository;
 
 import com.schoolportal.studentSection.attendance.entity.Attendance;
 
+@Repository
 public interface AttendanceRepository
         extends MongoRepository<Attendance, String> {
 
-    List<Attendance> findByStudentId(String studentId);
+    Optional<Attendance> findByRoleAndIdAndDate(
+            String role,
+            String id,
+            LocalDate date
+    );
 
-    Optional<Attendance> findByStudentIdAndDate(
-            String studentId, LocalDate date);
+    List<Attendance> findByRoleAndId(
+            String role,
+            String id
+    );
 
-    List<Attendance> findByRoleAndPersonId(
-            String role, String personId);
+    List<Attendance> findByRole(String role);
 
-    Optional<Attendance> findByRoleAndPersonIdAndDate(
-            String role, String personId, LocalDate date);
+    List<Attendance> findByDate(LocalDate date);
 }

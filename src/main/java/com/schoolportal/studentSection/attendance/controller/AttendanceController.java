@@ -52,10 +52,10 @@ public class AttendanceController {
         return ResponseEntity.ok(attendanceService.getByStudent(studentId));
     }
 
-    @GetMapping("/{role}/{personId}")
+    @GetMapping("/{role}/{Id}")
     public ResponseEntity<List<AttendanceResponseDto>> getByRoleAndPerson(
             @PathVariable("role") String role,
-            @PathVariable("personId") String personId) {
+            @PathVariable("Id") String personId) {
         return ResponseEntity.ok(attendanceService.getByRoleAndPerson(role, personId));
     }
 }

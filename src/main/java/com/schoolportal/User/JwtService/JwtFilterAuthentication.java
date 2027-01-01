@@ -7,8 +7,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -26,6 +26,25 @@ public class JwtFilterAuthentication extends OncePerRequestFilter {
     }
 
     @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+
+        String path = request.getServletPath();
+
+        return path.startsWith("/swagger-ui/")
+                || path.startsWith("/v3/api-docs")
+                || path.equals("/swagger-ui.html")
+                || path.equals("/api/auth/login")
+                || path.equals("/api/auth/admin-login")
+                || path.equals("/api/auth/register")
+                || path.equals("/api/auth/send-otp")
+                || path.equals("/api/auth/verify-otp")
+                || path.equals("/api/auth/forgot-password")
+                || path.equals("/api/auth/verify-reset-otp")
+                || path.equals("/api/auth/reset-password")
+                || path.equals("/error");
+    }
+
+    @Override
     protected void doFilterInternal(
             HttpServletRequest request,
             HttpServletResponse response,
@@ -33,31 +52,17 @@ public class JwtFilterAuthentication extends OncePerRequestFilter {
     ) throws ServletException, IOException {
 
         String path = request.getServletPath();
-
-
-        if (path.startsWith("/swagger-ui/")
-                || path.startsWith("/v3/api-docs")
-                || path.equals("/swagger-ui.html")) {
-
-            filterChain.doFilter(request, response);
-            return;
-        }
-
-
-        if (path.equals("/api/auth/login")
-                || path.equals("/api/auth/register")
-                || path.equals("/api/auth/send-otp")
-                || path.equals("/api/auth/verify-otp")
-                || path.equals("/api/auth/forgot-password")
-                || path.equals("/api/auth/reset-password")
-                || path.equals("/error")) {
-
-            filterChain.doFilter(request, response);
-            return;
-        }
-
         String authHeader = request.getHeader("Authorization");
 
+        System.out.println(
+                "JWT FILTER HIT -> " + request.getMethod()
+                        + " " + path
+                        + " | Auth Header Present: " + (authHeader != null)
+                        + " | StartsWith Bearer: "
+                        + (authHeader != null && authHeader.startsWith("Bearer "))
+        );
+
+        // No token: continue. SecurityConfig will reject protected APIs.
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             filterChain.doFilter(request, response);
             return;
@@ -65,8 +70,17 @@ public class JwtFilterAuthentication extends OncePerRequestFilter {
 
         String token = authHeader.substring(7).trim();
 
+        if (token.isBlank()) {
+            response.sendError(
+                    HttpServletResponse.SC_UNAUTHORIZED,
+                    "JWT token is empty"
+            );
+            return;
+        }
+
         try {
 
+            // Extract JWT claims
             String email = jwtService.extractUsername(token);
             String role = jwtService.extractRole(token);
 
@@ -82,6 +96,7 @@ public class JwtFilterAuthentication extends OncePerRequestFilter {
                 return;
             }
 
+            // Validate JWT
             if (!jwtService.isTokenValid(token, email)) {
 
                 SecurityContextHolder.clearContext();
@@ -93,43 +108,52 @@ public class JwtFilterAuthentication extends OncePerRequestFilter {
                 return;
             }
 
-            if (SecurityContextHolder.getContext().getAuthentication() == null) {
+            // Normalize role
+            String normalizedRole = role.trim().toUpperCase();
 
-                String authority = role.startsWith("ROLE_")
-                        ? role
-                        : "ROLE_" + role;
-
-                UsernamePasswordAuthenticationToken authentication =
-                        new UsernamePasswordAuthenticationToken(
-                                email,
-                                null,
-                                List.of(
-                                        new SimpleGrantedAuthority(authority)
-                                )
-                        );
-
-                authentication.setDetails(
-                        new WebAuthenticationDetailsSource()
-                                .buildDetails(request)
-                );
-
-                SecurityContextHolder.getContext()
-                        .setAuthentication(authentication);
-
-
-                System.out.println("========== JWT AUTHENTICATION ==========");
-                System.out.println("Email: " + email);
-                System.out.println("JWT Role: " + role);
-                System.out.println("Granted Authority: "
-                        + authentication.getAuthorities());
-                System.out.println("========================================");
+            if (normalizedRole.startsWith("ROLE_")) {
+                normalizedRole = normalizedRole.substring(5);
             }
+
+            if (normalizedRole.equals("NONTEACHING")) {
+                normalizedRole = "NON_TEACHING";
+            }
+
+            // Spring Security authority
+            String authority = "ROLE_" + normalizedRole;
+
+            UsernamePasswordAuthenticationToken authentication =
+                    new UsernamePasswordAuthenticationToken(
+                            email,
+                            null,
+                            List.of(
+                                    new SimpleGrantedAuthority(authority)
+                            )
+                    );
+
+            authentication.setDetails(
+                    new WebAuthenticationDetailsSource()
+                            .buildDetails(request)
+            );
+
+            // Set authenticated user in SecurityContext
+            SecurityContextHolder.getContext()
+                    .setAuthentication(authentication);
+
+            System.out.println("========== JWT AUTHENTICATION ==========");
+            System.out.println("Email: " + email);
+            System.out.println("JWT Role: " + role);
+            System.out.println("Granted Authority: "
+                    + authentication.getAuthorities());
+            System.out.println("========================================");
 
         } catch (Exception e) {
 
             SecurityContextHolder.clearContext();
 
-            System.out.println("JWT Authentication Error: " + e.getMessage());
+            System.out.println(
+                    "JWT Authentication Error: " + e.getMessage()
+            );
 
             response.sendError(
                     HttpServletResponse.SC_UNAUTHORIZED,

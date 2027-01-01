@@ -50,11 +50,18 @@ public class SecurityConfig {
 
         CorsConfiguration config = new CorsConfiguration();
 
-        config.setAllowedOrigins(List.of("http://localhost:5173"));
+        config.setAllowedOrigins(
+                List.of("http://localhost:5173")
+        );
+
         config.setAllowedMethods(
                 List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
         );
-        config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+
+        config.setAllowedHeaders(
+                List.of("Authorization", "Content-Type")
+        );
+
         config.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source =
@@ -77,14 +84,17 @@ public class SecurityConfig {
                 .logout(logout -> logout.disable())
 
                 .sessionManagement(session ->
-                        session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+                        session.sessionCreationPolicy(
+                                SessionCreationPolicy.STATELESS
+                        )
                 )
 
                 .authorizeHttpRequests(auth -> auth
 
-
+                        // OPTIONS
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
+                        // Swagger
                         .requestMatchers(
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
@@ -92,6 +102,7 @@ public class SecurityConfig {
                                 "/error"
                         ).permitAll()
 
+                        // Public authentication APIs
                         .requestMatchers(
                                 "/api/auth/register",
                                 "/api/auth/login",
@@ -103,14 +114,18 @@ public class SecurityConfig {
                                 "/api/auth/reset-password"
                         ).permitAll()
 
+                        // Authenticated users can fetch a profile by ID.
+                        // Ownership must also be checked in the service.
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/auth/users/*"
+                        ).authenticated()
 
-
-
+                        // ADMIN-only authentication management APIs
                         .requestMatchers(
                                 "/api/auth/pending-users",
                                 "/api/auth/approved-users",
                                 "/api/auth/users",
-                                "/api/auth/users/**",
                                 "/api/auth/role/**",
                                 "/api/auth/approve/**",
                                 "/api/auth/update-admin/**",
@@ -118,18 +133,14 @@ public class SecurityConfig {
                                 "/api/auth/update-user/**"
                         ).hasRole("ADMIN")
 
-
-
-
+                        // Departments
                         .requestMatchers(HttpMethod.GET, "/api/departments/**")
                         .hasAnyRole("ADMIN", "HOD", "TEACHER", "STUDENT")
 
                         .requestMatchers("/api/departments/**")
                         .hasAnyRole("ADMIN", "HOD")
 
-
-
-
+                        // Teachers
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/teachers",
@@ -152,8 +163,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/teachers/**")
                         .hasAnyRole("ADMIN", "HOD")
 
-
-
+                        // Admissions
                         .requestMatchers(HttpMethod.POST, "/api/admissions")
                         .hasAnyRole("ADMIN", "HOD", "STUDENT")
 
@@ -163,28 +173,23 @@ public class SecurityConfig {
                                 "/api/admissions/**"
                         ).hasAnyRole("ADMIN", "HOD")
 
-                        .requestMatchers(
-                                HttpMethod.PUT,
-                                "/api/admissions/**"
-                        ).hasAnyRole("ADMIN", "HOD")
+                        .requestMatchers(HttpMethod.PUT, "/api/admissions/**")
+                        .hasAnyRole("ADMIN", "HOD")
 
-                        .requestMatchers(
-                                HttpMethod.PATCH,
-                                "/api/admissions/**"
-                        ).hasAnyRole("ADMIN", "HOD")
+                        .requestMatchers(HttpMethod.PATCH, "/api/admissions/**")
+                        .hasAnyRole("ADMIN", "HOD")
 
-                        .requestMatchers(
-                                HttpMethod.DELETE,
-                                "/api/admissions/**"
-                        ).hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/admissions/**")
+                        .hasRole("ADMIN")
 
-
+                        // Attendance
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/attendance/clock-in",
                                 "/api/attendance/clock-out"
                         ).hasAnyRole(
-                                "ADMIN", "HOD", "TEACHER", "STUDENT", "NONTEACHING"
+                                "ADMIN", "HOD", "TEACHER", "STUDENT",
+                                "NON_TEACHING", "NONTEACHING"
                         )
 
                         .requestMatchers(HttpMethod.POST, "/api/attendance")
@@ -192,35 +197,40 @@ public class SecurityConfig {
 
                         .requestMatchers(HttpMethod.GET, "/api/attendance/**")
                         .hasAnyRole(
-                                "ADMIN", "HOD", "TEACHER", "STUDENT", "NONTEACHING"
+                                "ADMIN", "HOD", "TEACHER", "STUDENT",
+                                "NON_TEACHING", "NONTEACHING"
                         )
 
-
+                        // Clock In / Clock Out
                         .requestMatchers(
                                 "/api/clockinout/clock-in",
                                 "/api/clockinout/clock-out"
-                        ).hasAnyRole("ADMIN", "HOD", "TEACHER", "NONTEACHING")
+                        ).hasAnyRole(
+                                "ADMIN", "HOD", "TEACHER",
+                                "NON_TEACHING", "NONTEACHING"
+                        )
 
                         .requestMatchers("/api/clockinout/history/**")
-                        .hasAnyRole("ADMIN", "HOD", "TEACHER", "NONTEACHING")
+                        .hasAnyRole(
+                                "ADMIN", "HOD", "TEACHER",
+                                "NON_TEACHING", "NONTEACHING"
+                        )
 
-
+                        // Students
                         .requestMatchers(HttpMethod.POST, "/api/students")
                         .hasAnyRole("ADMIN", "HOD")
 
                         .requestMatchers(HttpMethod.GET, "/api/students/**")
                         .hasAnyRole("ADMIN", "HOD", "TEACHER", "STUDENT")
 
-
-
+                        // Fees
                         .requestMatchers(HttpMethod.POST, "/api/fees")
                         .hasAnyRole("ADMIN", "HOD")
 
                         .requestMatchers(HttpMethod.GET, "/api/fees/**")
                         .hasAnyRole("ADMIN", "HOD", "TEACHER", "STUDENT")
 
-
-
+                        // Exams
                         .requestMatchers(HttpMethod.POST, "/api/exams")
                         .hasAnyRole("ADMIN", "HOD")
 
@@ -230,21 +240,26 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.DELETE, "/api/exams/**")
                         .hasAnyRole("ADMIN", "HOD")
 
-
-
+                        // Leave
                         .requestMatchers(HttpMethod.POST, "/api/leave/apply")
-                        .hasAnyRole("ADMIN", "HOD", "TEACHER", "STUDENT", "NONTEACHING")
+                        .hasAnyRole(
+                                "ADMIN", "HOD", "TEACHER", "STUDENT",
+                                "NON_TEACHING", "NONTEACHING"
+                        )
 
                         .requestMatchers(HttpMethod.GET, "/api/leave/pending/**")
                         .hasAnyRole("ADMIN", "HOD", "TEACHER")
 
                         .requestMatchers(HttpMethod.GET, "/api/leave/history/**")
-                        .hasAnyRole("ADMIN", "HOD", "TEACHER", "STUDENT", "NONTEACHING")
+                        .hasAnyRole(
+                                "ADMIN", "HOD", "TEACHER", "STUDENT",
+                                "NON_TEACHING", "NONTEACHING"
+                        )
 
                         .requestMatchers(HttpMethod.PUT, "/api/leave/**")
                         .hasAnyRole("ADMIN", "HOD", "TEACHER")
 
-
+                        // All remaining APIs require authentication
                         .anyRequest().authenticated()
                 )
 

@@ -8,9 +8,13 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import com.schoolportal.studentSection.attendance.dto.AttendanceRequestDto;
@@ -28,6 +32,9 @@ public class AttendanceServiceImpl implements AttendanceService {
     private final LocalTime expectedClockIn;
     private final int graceMinutes;
 
+    private static final ZoneId INDIA_ZONE =
+            ZoneId.of("Asia/Kolkata");
+
     public AttendanceServiceImpl(
             AttendanceRepository repo,
             @Value("${attendance.expected-clock-in:09:00}") String expectedClockIn,
@@ -39,35 +46,32 @@ public class AttendanceServiceImpl implements AttendanceService {
             this.expectedClockIn = LocalTime.parse(expectedClockIn);
         } catch (DateTimeParseException ex) {
             throw new IllegalArgumentException(
-                    "attendance.expected-clock-in must use HH:mm format.", ex);
+                    "Expected clock-in time must use HH:mm format.", ex);
         }
 
         if (graceMinutes < 0) {
             throw new IllegalArgumentException(
-                    "attendance.grace-minutes cannot be negative.");
+                    "Grace minutes cannot be negative.");
         }
 
         this.graceMinutes = graceMinutes;
     }
 
-    // MARK ATTENDANCE
     @Override
-    public AttendanceResponseDto markAttendance(AttendanceRequestDto request) {
+    public AttendanceResponseDto markAttendance(
+            AttendanceRequestDto request) {
 
-        String role = resolveRole(null);
+        String role = getLoggedInRole();
+        String id = resolveId(request.getId());
 
-        String personId = resolvePersonId(
-                request.getPersonId(),
-                request.getStudentId()
-        );
-
-        Attendance attendance = findAttendance(
-                role, personId, request.getDate())
-                .orElse(createAttendance(
-                        role, personId, request.getDate()));
+        if (request.getDate() == null) {
+            throw new InvalidAttendanceException(
+                    "Attendance date is required.");
+        }
 
         String status = request.getStatus() == null
-                ? "" : request.getStatus().trim().toUpperCase();
+                ? ""
+                : request.getStatus().trim().toUpperCase();
 
         if (!status.equals("PRESENT")
                 && !status.equals("ABSENT")
@@ -77,28 +81,31 @@ public class AttendanceServiceImpl implements AttendanceService {
                     "Status must be PRESENT, ABSENT, or HALF_DAY.");
         }
 
-        attendance.setStatus(status);
+        Attendance attendance = findAttendance(
+                role, id, request.getDate()
+        ).orElse(createAttendance(role, id, request.getDate()));
+
+        attendance.setId(id);
         attendance.setRole(role);
-        attendance.setPersonId(personId);
+        attendance.setDate(request.getDate());
+        attendance.setStatus(status);
 
         return mapToResponse(repo.save(attendance));
     }
 
-    // CLOCK IN
+
     @Override
-    public AttendanceResponseDto clockIn(ClockInOutRequestDto request) {
+    public AttendanceResponseDto clockIn(
+            ClockInOutRequestDto request) {
 
-        String role = resolveRole(request.getRole());
+        String id = resolveId(request.getId());
+        String role = getLoggedInRole();
 
-        String personId = resolvePersonId(
-                request.getPersonId(),
-                request.getStudentId()
-        );
-
-        LocalDate today = LocalDate.now(ZoneId.of("Asia/Kolkata"));
+        LocalDate today = LocalDate.now(INDIA_ZONE);
+        LocalDateTime now = LocalDateTime.now(INDIA_ZONE);
 
         Optional<Attendance> existing =
-                findAttendance(role, personId, today);
+                findAttendance(role, id, today);
 
         if (existing.isPresent()
                 && existing.get().getClockInTime() != null) {
@@ -108,15 +115,13 @@ public class AttendanceServiceImpl implements AttendanceService {
         }
 
         Attendance attendance = existing.orElse(
-                createAttendance(role, personId, today));
+                createAttendance(role, id, today));
 
-        LocalDateTime now =
-                LocalDateTime.now(ZoneId.of("Asia/Kolkata"));
-
+        attendance.setId(id);
+        attendance.setRole(role);
+        attendance.setDate(today);
         attendance.setClockInTime(now);
         attendance.setStatus("PENDING");
-        attendance.setRole(role);
-        attendance.setPersonId(personId);
 
         attendance.setLate(
                 now.toLocalTime().isAfter(
@@ -125,53 +130,32 @@ public class AttendanceServiceImpl implements AttendanceService {
         return mapToResponse(repo.save(attendance));
     }
 
-    // CREATE ATTENDANCE
-    private Attendance createAttendance(
-            String role, String personId, LocalDate date) {
 
-        Attendance attendance = new Attendance();
-
-        attendance.setRole(role);
-        attendance.setPersonId(personId);
-
-        attendance.setStudentId(
-                "STUDENT".equals(role) ? personId : null);
-
-        attendance.setDate(date);
-
-        return attendance;
-    }
-
-    // CLOCK OUT
     @Override
-    public AttendanceResponseDto clockOut(ClockInOutRequestDto request) {
+    public AttendanceResponseDto clockOut(
+            ClockInOutRequestDto request) {
 
-        String role = resolveRole(request.getRole());
+        String id = resolveId(request.getId());
+        String role = getLoggedInRole();
 
-        String personId = resolvePersonId(
-                request.getPersonId(),
-                request.getStudentId()
-        );
+        LocalDate today = LocalDate.now(INDIA_ZONE);
 
-        LocalDate today = LocalDate.now(ZoneId.of("Asia/Kolkata"));
+        Attendance attendance = findAttendance(
+                role, id, today
+        ).orElseThrow(() -> new AttendanceNotFoundException(
+                "No attendance record found for today."));
 
-        Attendance attendance = findAttendance(role, personId, today)
-                .orElseThrow(() -> new AttendanceNotFoundException(
-                        "No clock-in record found for person today: " + personId
-                ));
+        if (attendance.getClockInTime() == null) {
+            throw new InvalidAttendanceException(
+                    "Please clock in first.");
+        }
 
         if (attendance.getClockOutTime() != null) {
             throw new InvalidAttendanceException(
                     "Person has already clocked out today.");
         }
 
-        if (attendance.getClockInTime() == null) {
-            throw new InvalidAttendanceException(
-                    "Person has not clocked in today.");
-        }
-
-        LocalDateTime clockOut =
-                LocalDateTime.now(ZoneId.of("Asia/Kolkata"));
+        LocalDateTime clockOut = LocalDateTime.now(INDIA_ZONE);
 
         attendance.setClockOutTime(clockOut);
 
@@ -180,152 +164,154 @@ public class AttendanceServiceImpl implements AttendanceService {
                 clockOut
         ).toMinutes();
 
-        attendance.setWorkedMinutes(Math.max(0, workedMinutes));
+        attendance.setWorkedMinutes(
+                Math.max(0, workedMinutes));
 
-        if (workedMinutes >= 420) {
-            attendance.setStatus("PRESENT");
-        } else {
-            attendance.setStatus("HALF_DAY");
-        }
-
-        attendance.setRole(role);
-        attendance.setPersonId(personId);
+        attendance.setStatus(
+                workedMinutes >= 1 ? "PRESENT" : "HALF_DAY");
 
         return mapToResponse(repo.save(attendance));
     }
 
-    // GET ATTENDANCE BY STUDENT ID
+
     @Override
-    public List<AttendanceResponseDto> getByStudent(String studentId) {
+    public List<AttendanceResponseDto> getByStudent(
+            String id) {
 
-        if (studentId == null || studentId.isBlank()) {
-            throw new InvalidAttendanceException(
-                    "Student ID is required.");
-        }
+        id = resolveId(id);
 
-        return repo.findByStudentId(studentId.trim())
+        return repo.findByRoleAndId("STUDENT", id)
                 .stream()
                 .map(this::mapToResponse)
                 .toList();
     }
 
-    // GET ATTENDANCE BY ROLE AND PERSON ID
+
     @Override
     public List<AttendanceResponseDto> getByRoleAndPerson(
-            String role, String personId) {
+            String role, String id) {
 
         String normalizedRole = resolveRole(role);
+        id = resolveId(id);
 
-        if (personId == null || personId.isBlank()) {
-            throw new InvalidAttendanceException(
-                    "Person ID is required.");
-        }
-
-        return repo.findByRoleAndPersonId(
-                        normalizedRole, personId.trim())
+        return repo.findByRoleAndId(normalizedRole, id)
                 .stream()
                 .map(this::mapToResponse)
                 .toList();
     }
 
-    // FIND ATTENDANCE
-    private Optional<Attendance> findAttendance(
-            String role, String personId, LocalDate date) {
 
-        Optional<Attendance> roleAttendance =
-                repo.findByRoleAndPersonIdAndDate(
-                        role, personId, date);
+    private Attendance createAttendance(
+            String role,
+            String id,
+            LocalDate date) {
 
-        if (roleAttendance.isPresent()) {
-            return roleAttendance;
-        }
+        Attendance attendance = new Attendance();
 
-        if ("STUDENT".equals(role)) {
-            return repo.findByStudentIdAndDate(personId, date);
-        }
+        attendance.setId(id);
+        attendance.setRole(role);
+        attendance.setDate(date);
 
-        return Optional.empty();
+        return attendance;
     }
 
-    // VALIDATE ROLE
+
+    private Optional<Attendance> findAttendance(
+            String role,
+            String id,
+            LocalDate date) {
+
+        return repo.findByRoleAndIdAndDate(
+                role, id, date);
+    }
+
+
+    // Inside AttendanceServiceImpl.java -> getLoggedInRole()
+    private String getLoggedInRole() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated()) {
+            throw new InvalidAttendanceException("User is not authenticated.");
+        }
+        System.out.println("AUTH NAME: " + auth.getName());
+        System.out.println("AUTHORITIES: " + auth.getAuthorities());
+        return auth.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .filter(Objects::nonNull)
+                .map(role -> role.trim().toUpperCase().replace("ROLE_", ""))
+                .map(role -> role.equals("NONTEACHING") ? "NON_TEACHING" : role)
+                .filter(role -> role.equals("STUDENT")
+                        || role.equals("TEACHER")
+                        || role.equals("HOD")
+                        || role.equals("NON_TEACHING")
+                        || role.equals("ADMIN"))
+                .findFirst()
+                .orElseThrow(() -> new InvalidAttendanceException("Invalid user role."));
+    }
+
+
     private String resolveRole(String role) {
 
-        String normalized = role == null
-                ? "STUDENT" : role.trim().toUpperCase();
+        if (role == null || role.isBlank()) {
+            throw new InvalidAttendanceException(
+                    "Role is required.");
+        }
+
+        String normalized = role.trim().toUpperCase();
 
         if (!normalized.equals("STUDENT")
-                && !normalized.equals("TEACHER")) {
+                && !normalized.equals("TEACHER")
+                && !normalized.equals("ADMIN")
+                && !normalized.equals("HOD")
+                && !normalized.equals("NONTEACHING")) {
 
             throw new InvalidAttendanceException(
-                    "Role must be STUDENT or TEACHER.");
+                    "Invalid role.");
         }
 
         return normalized;
     }
 
-    // RESOLVE PERSON ID - NO EMAIL
-    private String resolvePersonId(
-            String personId, String studentId) {
 
-        String resolved = personId != null && !personId.isBlank()
-                ? personId.trim()
-                : studentId != null && !studentId.isBlank()
-                  ? studentId.trim()
-                  : "";
+    private String resolveId(String id) {
 
-        if (resolved.isBlank()) {
+        if (id == null || id.isBlank()) {
             throw new InvalidAttendanceException(
-                    "personId or studentId is required.");
+                    "User ID is required.");
         }
 
-        return resolved;
+        return id.trim();
     }
 
-    // MAP ENTITY TO RESPONSE DTO
+
     private AttendanceResponseDto mapToResponse(Attendance attendance) {
 
-        String role = attendance.getRole() == null
-                ? "STUDENT" : attendance.getRole();
-
-        String personId = attendance.getPersonId() == null
-                ? attendance.getStudentId()
-                : attendance.getPersonId();
+        String role = attendance.getRole();
+        String id = attendance.getId();
 
         int presentDayCount = 0;
 
-        if (personId != null) {
+        if (id != null && role != null) {
 
             List<Attendance> records =
-                    repo.findByRoleAndPersonId(role, personId);
-
-            if (records.isEmpty() && "STUDENT".equals(role)) {
-                records = repo.findByStudentId(personId);
-            }
+                    repo.findByRoleAndId(role, id);
 
             presentDayCount = (int) records.stream()
                     .filter(record ->
                             "PRESENT".equalsIgnoreCase(record.getStatus()))
-                    .filter(record -> record.getClockInTime() != null)
-                    .filter(record -> record.getClockOutTime() != null)
                     .filter(record -> record.getDate() != null)
                     .map(Attendance::getDate)
                     .distinct()
                     .count();
         }
 
-        AttendanceResponseDto response = new AttendanceResponseDto();
+        AttendanceResponseDto response =
+                new AttendanceResponseDto();
 
-        response.setId(attendance.getId());
-        response.setStudentId(attendance.getStudentId());
-        response.setPersonId(personId);
-        response.setRole(role);
+        response.setId(id);
         response.setDate(attendance.getDate());
-        response.setStatus(attendance.getStatus());
         response.setClockInTime(attendance.getClockInTime());
         response.setClockOutTime(attendance.getClockOutTime());
-        response.setWorkedMinutes(attendance.getWorkedMinutes());
-        response.setWorkedHours(attendance.getWorkedMinutes() / 60.0);
-        response.setLate(attendance.isLate());
+        response.setStatus(attendance.getStatus());
         response.setPresentDayCount(presentDayCount);
 
         return response;
