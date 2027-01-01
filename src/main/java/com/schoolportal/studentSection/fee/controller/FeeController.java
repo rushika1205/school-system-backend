@@ -1,7 +1,9 @@
-package com.schoolportal.studentSection.fee;
+package com.schoolportal.studentSection.fee.controller;
 
 import java.util.List;
 
+import com.schoolportal.studentSection.fee.repository.FeeRepository;
+import com.schoolportal.studentSection.fee.entity.Fee;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
