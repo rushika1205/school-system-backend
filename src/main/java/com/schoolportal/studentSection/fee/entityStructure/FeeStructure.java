@@ -1,4 +1,4 @@
-package com.schoolportal.studentSection.fee;
+package com.schoolportal.studentSection.fee.entityStructure;
 
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;

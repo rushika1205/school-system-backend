@@ -8,10 +8,10 @@ import com.schoolportal.studentSection.admission.entity.StudentAdmission;
 import com.schoolportal.studentSection.admission.exception.InvalidAdmissionException;
 import com.schoolportal.studentSection.admission.exception.ResourceNotFoundException;
 import com.schoolportal.studentSection.admission.repository.StudentAdmissionRepository;
-import com.schoolportal.studentSection.fee.Fee;
-import com.schoolportal.studentSection.fee.FeeRepository;
-import com.schoolportal.studentSection.fee.FeeStructure;
-import com.schoolportal.studentSection.fee.FeeStructureRepository;
+import com.schoolportal.studentSection.fee.entity.Fee;
+import com.schoolportal.studentSection.fee.repository.FeeRepository;
+import com.schoolportal.studentSection.fee.entityStructure.FeeStructure;
+import com.schoolportal.studentSection.fee.repository.FeeStructureRepository;
 
 
 
